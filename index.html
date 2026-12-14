@@ -447,6 +447,12 @@ button{border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;
 button:hover:not(:disabled){background:#f8fafc;border-color:#94a3b8}
 button.pri{background:var(--brand2);border-color:var(--brand2);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(37,99,235,.3)}
 button.pri:hover:not(:disabled){background:#1d4ed8;border-color:#1d4ed8}
+.invbox{border:1px solid #bfdbfe;background:#f5f9ff;border-radius:10px;padding:10px 12px;margin:10px 0}
+.invbox .ibhead{font-weight:700;margin-bottom:4px}
+.invbox table.ed{margin-top:6px}
+#dutyOut.empty>:not(.outbtns):not(.emptyNote){display:none}
+#dutyOut.empty .outbtns button{opacity:.45;pointer-events:none}
+#dutyOut:not(.empty) .emptyNote{display:none}
 .outbtns button.pri,#dutyOut .ob button.pri,.ob button.pri{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;box-shadow:none;font-weight:600}
 .outbtns button.pri:hover,.ob button.pri:hover{background:#dbeafe!important;border-color:#93c5fd!important}
 button.clr{background:#fff;color:#dc2626;border-color:#fecaca}
@@ -676,6 +682,11 @@ html.dark header.app img{filter:none}
     <div id="genStats"></div>
     <div id="outArea" style="display:none">
       <div class="finderbox" id="finderBox"><label><input type="checkbox" id="finderShow" style="width:auto"> <b>Students can see this session on the mobile seat finder</b></label> <button class="small" id="shareBtn">&#128241; Share link &amp; QR</button> <span class="hint" id="finderMsg"></span><div class="hint" id="finderUse" hidden></div></div>
+      <div class="invbox" id="roomInvBox">
+        <div class="ibhead">&#128110; Invigilators for this session</div>
+        <div id="roomInvInfo"></div>
+        <div class="row" id="roomInvBtns" style="display:none"><button class="pri" id="roomInvGo">Give rooms to invigilators</button><button class="pri" data-pdf="dutyday">Download PDF</button> <button data-out="dutyday">Print</button> <button data-prev="dutyday">Preview</button></div>
+      </div>
       <h3>Print or save as PDF</h3>
       <p class="hint"><b>Print</b> gives the sharpest text (Save as PDF). <a href="#" class="hl" data-help="h4">Help</a></p>
       <div class="outbtns">
@@ -751,9 +762,10 @@ html.dark header.app img{filter:none}
         </details>
       </details>
 
-    <div class="row foldstop"><button class="pri" id="dutyGo">Assign invigilation duties</button><button class="clr" id="clrDuty" title="Remove the duties assigned (staff, timetable and ticks are kept)">Clear duties</button></div>
+    <div class="row foldstop"><button class="pri" id="dutyGo">Assign invigilation duties</button><button id="dutyLock" title="After sharing the duty list: stops Assign from changing who is on duty">&#128274; Lock duty list</button><button class="clr" id="clrDuty" title="Remove the duties assigned (staff, timetable and ticks are kept)">Clear duties</button><span class="hint" id="dutyLockMsg"></span></div>
     <div id="dutyMsgs"></div>
     <div id="dutyOut" style="display:none">
+      <p class="hint emptyNote">Click <b>Assign invigilation duties</b> first. These buttons work after that.</p>
       <div class="outbtns">
         <div class="ob"><b>Duty list (like the college's printed list)</b><span>Ticks by date and session.</span><label class="hint" style="display:none">Cells show <select id="dmMark"><option value="room">Room No</option><option value="tick">&#10003; tick only</option></select></label><button class="pri" data-pdf="dutymatrix">Download PDF</button> <button data-out="dutymatrix">Print</button> <button data-prev="dutymatrix">Preview</button></div>
         <div class="ob"><b>Duty chart (session-wise)</b><span>Invigilators and room numbers per session.</span><button class="pri" data-pdf="duty">Download PDF</button> <button data-out="duty">Print</button> <button data-prev="duty">Preview</button></div>
@@ -810,7 +822,8 @@ html.dark header.app img{filter:none}
     <h3 id="hn">What is new (December 2026)</h3>
     <ul>
       <li><b>Even spread across halls.</b> In 1. Exam details, "Students in each hall" is <b>Even</b> by default: the app uses the same number of halls as before, but shares the students out so every hall has about the same number (no half-empty last hall). Choose <b>Full</b> to fill each hall before the next.</li>
-      <li><b>Room numbers on the duty chart.</b> The session-wise duty chart now shows each invigilator's room, as assigned by the rules (2 invigilators in rooms over the limit, ad hoc + permanent pairs, different departments). Reserves have no room.</li>
+      <li><b>Duty in two stages.</b> 1) One or two weeks before: assign duties, share the <b>Duty list</b> (ticks) with all faculty, then click <b>Lock duty list</b> so it does not change. 2) Each exam day: generate the seating, then in <b>4. Generate</b> click <b>Give rooms to invigilators</b>. People ticked for that session get the rooms actually used (2 in rooms over the limit, your pairing rule), rooms rotate so nobody gets the same room again if possible, extra people become reserves. Print the <b>Invigilators and rooms</b> sheet for that session.</li>
+      <li><b>Duty outputs always visible.</b> The duty tab output buttons show all the time; the last duties stay loaded when you reopen the app.</li>
       <li><b>Consolidated duty report.</b> In the duty tab, after assigning duties: FN, AN, reserve and total duties for each person, department totals and a grand total, with the dates. Download as PDF or Excel. It counts replacements made on exam day.</li>
       <li><b>Ad hoc + permanent pairs.</b> In the duty tab staff table, tick <b>Ad hoc</b> for ad hoc faculty (ticked automatically when the designation says Adhoc, Guest or Contract). Then in 1. Rules, set "Two invigilators in one room" to <b>1 ad hoc + 1 permanent</b>. Rooms with one invigilator get anyone. If a session runs short, the room is filled with whoever is free and an orange note names it.</li>
       <li><b>Adding never wipes.</b> Uploading or pasting a list (classes, halls, timetable, staff, class times) <b>adds</b> to what is already there. You can upload part and paste the rest, in any order.</li>
@@ -1043,7 +1056,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.3 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.4 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -4266,7 +4279,7 @@ $('#genBtn').onclick = () => {
     `<div class="hint" style="margin-top:6px">${R.laneInfo.map(l => `<b>${l.pos} seats</b>: ${l.subjects.join(', ')} (${l.n})`).join(' &nbsp;|&nbsp; ')}</div>` +
     `<h3>Rooms with spare seats</h3>${spareTable(spareRooms().slice(0, 12))}` +
     `<table class="ed" style="margin-top:8px"><thead><tr><th>Hall</th><th>Classes and roll numbers</th><th>Students</th></tr></thead><tbody>${used.map(h => `<tr><td><b>${esc(h.name)}</b></td><td>${h.summary.map(s => `${esc(s.cls)}: ${esc(s.ranges)}`).join(' &nbsp; | &nbsp; ')}</td><td class="num">${h.count}</td></tr>`).join('')}</tbody></table>`;
-  $('#outArea').style.display = 'block'; $('#preview').style.display = 'none'; runChecks('seat'); renderVacant(); renderFinderBox();
+  $('#outArea').style.display = 'block'; $('#preview').style.display = 'none'; runChecks('seat'); renderVacant(); renderFinderBox(); ROOMWARN = []; try { renderRoomInv(); } catch (e) { }
   if (window.Cloud) Cloud.afterGenerate();
   if (DIR) (async () => {
     const a = await saveFile(`seating_inputs_${filePrefix() || 'exam'}.json`, inputsBlob(), true);
@@ -4781,7 +4794,7 @@ function build(kind) {
   if (kind === 'absent') return pageAbsent(); if (kind === 'absentsum') return pageAbsentSum();
   if (kind === 'vacant') return pageVacant();
   if (kind === 'nbrooms') return pagesNB(true);
-  if (kind === 'duty') return pagesDuty(); if (kind === 'dutymatrix') return pagesDutyMatrix();
+  if (kind === 'duty') return pagesDuty(); if (kind === 'dutyday') return pagesDuty(S.date + ' ' + S.session); if (kind === 'dutymatrix') return pagesDutyMatrix();
   if (kind === 'dutystaff') return pagesDutyStaff(); if (kind === 'dutyreport') return pagesDutyReport();
   const used = R.halls.filter(h => h.used);
   if (kind === 'hall') return used.map(pageHall).join('');
@@ -4792,9 +4805,9 @@ function build(kind) {
 }
 /* small version line at the foot of every printed / PDF page */
 function stampPages(root) { const v = (($('#verTag') || {}).textContent || '').trim(); if (!v) return; root.querySelectorAll('.page').forEach(pg => { if (pg.querySelector(':scope > .pver')) return; const d = document.createElement('div'); d.className = 'pver'; d.textContent = 'CoET SeriesDesk ' + v; pg.appendChild(d); }); }
-const NAMES = { absent: 'ABSENTEES', absentsum: 'ABSENTEES SUMMARY', hall: 'CLASS', nb: 'NB', door: 'DOOR', seat: 'SEATLIST', spare: 'SPARE SEATS', duty: 'INVIGILATION DUTY', dutystaff: 'INVIGILATION DUTY STAFF', dutymatrix: 'DUTY LIST', dutyreport: 'DUTY REPORT', vacant: 'VACANT SEATS', nbrooms: 'NB ROOM-WISE' };
+const NAMES = { absent: 'ABSENTEES', absentsum: 'ABSENTEES SUMMARY', hall: 'CLASS', nb: 'NB', door: 'DOOR', seat: 'SEATLIST', spare: 'SPARE SEATS', duty: 'INVIGILATION DUTY', dutystaff: 'INVIGILATION DUTY STAFF', dutymatrix: 'DUTY LIST', dutyreport: 'DUTY REPORT', dutyday: 'INVIGILATORS AND ROOMS', vacant: 'VACANT SEATS', nbrooms: 'NB ROOM-WISE' };
 const ready = k => /^absent/.test(k) ? !!(S.absent && (k === 'absentsum' ? absKeys().length : (S.absent[ABSEL] && Object.keys(S.absent[ABSEL].cls || {}).length))) : /^duty/.test(k) ? !!DUTY : !!R;
-const outName = k => k === 'absent' ? `${ABSEL.split(' ')[0].split('-').reverse().map((x, i) => i === 2 ? x.slice(2) : x).join('_')} ${ABSEL.split(' ')[1] || ''} ABSENTEES`.trim() : k === 'absentsum' ? `${cleanName(seriesTag() || S.exam)} ABSENTEES SUMMARY` : /^duty/.test(k) ? NAMES[k] : `${filePrefix()} ${NAMES[k]}`.trim();
+const outName = k => k === 'dutyday' ? `${filePrefix()} INVIGILATORS AND ROOMS`.trim() : k === 'absent' ? `${ABSEL.split(' ')[0].split('-').reverse().map((x, i) => i === 2 ? x.slice(2) : x).join('_')} ${ABSEL.split(' ')[1] || ''} ABSENTEES`.trim() : k === 'absentsum' ? `${cleanName(seriesTag() || S.exam)} ABSENTEES SUMMARY` : /^duty/.test(k) ? NAMES[k] : `${filePrefix()} ${NAMES[k]}`.trim();
 /* Automatic checks: run after Generate, after duties are assigned or moved, and before every preview, print and PDF */
 function runChecks(kind) {
   const duty = /^duty/.test(kind);
@@ -5817,6 +5830,7 @@ function writesFor(c, writers) {
   return writers.some(w => n === w || (/^S\d+$/.test(w) && n.startsWith(w) && /^\D/.test(n.slice(w.length) || 'x')) || (/^S\d+[A-Z]+$/.test(w) && n.startsWith(w) && !/^[A-Z]/.test(n.slice(w.length))));
 }
 $('#dutyGo').onclick = () => {
+  if (DUTY && S.dutyLock) { if (!confirm(`The duty list is locked (shared on ${lockShow()}).\n\nAssigning again will change who is on duty and the rooms given so far.\n\nUnlock and assign again?`)) return; S.dutyLock = null; }
   const tt = Duty.parseTimetable($('#ttTxt').value), year = +(String(S.date || '').slice(0, 4)) || undefined;
   const staff = staffWithTicks();
   const msgs = [];
@@ -5855,8 +5869,9 @@ $('#dutyGo').onclick = () => {
   renderDuty();
 };
 function renderDuty() {
-  if (!DUTY) { $('#dutyOut').style.display = 'none'; return; }
-  $('#dutyOut').style.display = 'block';
+  $('#dutyOut').style.display = 'block'; $('#dutyOut').classList.toggle('empty', !DUTY); renderLock();
+  try { renderRoomInv(); } catch (e) { }
+  if (!DUTY) return;
   renderReplace(); renderDutyGrid();
   $('#dutyTable').innerHTML = `<div id="dutyChk">${dutyCheckHTML() + dutyOutHTML()}</div>` + `<table class="ed"><thead><tr><th>Date</th><th>Session</th><th>Writing</th><th>Rooms</th><th>Students</th><th>Invigilators</th></tr></thead><tbody>${DUTY.sessions.map(s => `<tr><td>${Duty.showDate(s.date)}</td><td>${s.session}</td><td>${esc(wShow(s.writers))}</td><td class="num">${s.rooms.length}</td><td class="num">${s.students}</td><td class="num">${s.rooms.reduce((a, r) => a + r.inv.length, 0)} + ${s.reserves.length} reserve</td></tr>`).join('')}</tbody></table>`;
 }
@@ -6019,16 +6034,112 @@ function dutyHead(t) { return `<div class="ph"><div class="c">${embImg()}${esc(S
 function dutyPeople(s) { return s.rooms.flatMap(r => r.inv); }
 /* room shown for a duty: the hall the duty was assigned to ("Room 1" placeholders, used when no halls are entered, stay blank) */
 const roomName = h => /^Room \d+$/.test(h || '') ? '' : (h || '');
-function dutyRows(s) { return s.rooms.flatMap(r => r.inv.map((p, i) => ({ p, room: roomName(r.hall), span: i === 0 ? r.inv.length : 0 }))); }
-function pagesDuty() {
-  // one page per session; rooms as assigned (1 or 2 invigilators per room by the rule)
+function dutyRows(s) { return s.rooms.flatMap(r => r.inv.map((p, i) => ({ p, room: s.final ? roomName(r.hall) : '', span: s.final ? (i === 0 ? r.inv.length : 0) : 1 }))); }
+/* ---------- Stage 1: lock the shared duty list.  Stage 2: give rooms each exam day from the final seating ---------- */
+const lockShow = () => { const d = new Date(S.dutyLock); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true }).replace(',', ''); };
+function renderLock() {
+  const b = $('#dutyLock'); if (!b) return;
+  b.style.display = DUTY ? '' : 'none';
+  b.innerHTML = S.dutyLock ? '&#128275; Unlock' : '&#128274; Lock duty list';
+  $('#dutyLockMsg').innerHTML = DUTY && S.dutyLock ? `&#128274; Locked ${esc(lockShow())}. Who is on duty stays the same; give rooms each day in <b>4. Generate</b>.` : '';
+  $('#dutyGo').classList.toggle('pri', !S.dutyLock);
+}
+$('#dutyLock').onclick = () => {
+  if (!DUTY) return;
+  if (S.dutyLock) { if (!confirm('Unlock the duty list? Assign can then change who is on duty.')) return; S.dutyLock = null; }
+  else S.dutyLock = new Date().toISOString();
+  persist(); renderLock();
+};
+function allocRooms(key) {
+  const s = DUTY.sessions.find(x => x.key === key); if (!s || !R) return null;
+  const o = dutyOpt(), lim = o.limit, warn = [];
+  // the shared list decides who is on duty: people ticked first, reserves only when short
+  s.plan0 = s.plan0 || { inv: dutyPeople(s).map(p => p.name), res: (s.reserves || []).map(p => p.name) };
+  const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const pool = [...dutyPeople(s), ...(s.reserves || [])].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
+  const pri = p => s.plan0.inv.includes(p.name) ? 0 : 1;
+  pool.sort((a, b) => pri(a) - pri(b) || hash(a.name + key) - hash(b.name + key));
+  const rooms = R.halls.filter(h => h.used).map(h => ({ hall: h.name, students: h.count, need: h.count > lim ? 2 : 1, inv: [] }));
+  const need = rooms.reduce((a, r) => a + r.need, 0);
+  // rotation: rooms each person already had in other sessions
+  const had = new Map();
+  DUTY.sessions.forEach(x => { if (x === s || !x.final) return; x.rooms.forEach(r => r.inv.forEach(p => { const m = had.get(p.name) || new Map(); m.set(r.hall, (m.get(r.hall) || 0) + 1); had.set(p.name, m); })); });
+  // more rooms than planned: call free teachers (no class, leave or limit then) with the fewest duties
+  if (pool.length < need) {
+    const staff = staffWithTicks(), cnt = new Map(DUTY.counts.map(c => [c.name, c.n])), opt = S.invOpt || o, inSess = new Set(pool.map(p => p.name));
+    const sameDay = new Set(DUTY.sessions.filter(x => x.date === s.date && x !== s).flatMap(x => [...x.rooms.flatMap(r => r.inv), ...x.reserves]).map(p => p.name));
+    const free = staff.filter(p => !inSess.has(p.name) && p.on !== false && (s.session === 'AN' ? p.an !== false : p.fn !== false)
+      && !p.na.some(n => n.date === s.date && (!n.session || n.session === s.session)) && (p.max === null || (cnt.get(p.name) || 0) < p.max)
+      && !(sameDay.has(p.name) && (p.day === 'one' || (opt.sameDay === 'never' && p.day !== 'both'))));
+    free.sort((a, b) => ((cnt.get(a.name) || 0) - (cnt.get(b.name) || 0)) || ((sameDay.has(a.name) ? 1 : 0) - (sameDay.has(b.name) ? 1 : 0)) || hash(a.name + key) - hash(b.name + key));
+    const add = free.slice(0, need - pool.length).map(p => ({ name: p.name, dept: p.dept, desig: p.desig, adhoc: p.adhoc }));
+    if (add.length) { pool.push(...add); warn.push(`More rooms than planned: ${add.length} free teacher(s) with the fewest duties added. Please inform them: ${add.map(p => p.name).join(', ')}.`); }
+  }
+  const chosen = pool.slice(0, need), rest = pool.slice(need);
+  if (pool.length < need) warn.push(`Only ${pool.length} people available for ${need} places (${rooms.length} rooms). ${need - pool.length} room(s) get one invigilator less.`);
+  const usedRes = chosen.filter(p => s.plan0.res.includes(p.name)).length;
+  if (usedRes) warn.push(`${usedRes} reserve(s) moved into rooms because more rooms are used than planned.`);
+  const left = chosen.slice();
+  const cost = (p, r) => {
+    let c = ((had.get(p.name) || new Map()).get(r.hall) || 0) * 10;
+    const first = r.inv[0];
+    if (first) { if (o.mixDept === 'adhoc' && !!first.adhoc === !!p.adhoc) c += 6; if (o.mixDept !== 'any' && first.dept && first.dept === p.dept) c += 3; }
+    return c + (hash(p.name + r.hall + key) % 100) / 1000;
+  };
+  // first places of every room, then second places (so a shortage only drops second invigilators)
+  [rooms, rooms.filter(r => r.need > 1)].forEach(list => list.forEach(r => {
+    if (!left.length) return;
+    let bi = 0; left.forEach((p, i) => { if (cost(p, r) < cost(left[bi], r)) bi = i; });
+    r.inv.push(left.splice(bi, 1)[0]);
+  }));
+  const repeat = rooms.reduce((a, r) => a + r.inv.filter(p => (had.get(p.name) || new Map()).get(r.hall)).length, 0);
+  if (repeat) warn.push(`${repeat} invigilator(s) got a room they had before (no other way with this list).`);
+  s.rooms = rooms.map(r => ({ hall: r.hall, students: r.students, inv: r.inv }));
+  s.reserves = rest; s.students = rooms.reduce((a, r) => a + r.students, 0);
+  s.final = new Date().toISOString();
+  [...dutyPeople(s), ...s.reserves].forEach(p => { if (!DUTY.counts.some(c => c.name === p.name)) DUTY.counts.push({ name: p.name, dept: p.dept || '', desig: p.desig || '', max: null, n: 0 }); });
+  recount(); S.dutyResult = DUTY; persist();
+  return { s, warn };
+}
+let ROOMWARN = [];
+function renderRoomInv() {
+  const box = $('#roomInvInfo'); if (!box) return;
+  const btns = $('#roomInvBtns'), key = S.date + ' ' + S.session, s = DUTY && DUTY.sessions.find(x => x.key === key);
+  btns.style.display = 'none';
+  if (!DUTY) { box.innerHTML = '<span class="hint">No duty list yet. Assign duties in the Invigilation duty tab first.</span>'; return; }
+  if (!s) { box.innerHTML = `<span class="hint">${esc(Duty.showDate(S.date))} ${esc(S.session)} is not in the duty list.</span>`; return; }
+  btns.style.display = '';
+  const used = R ? R.halls.filter(h => h.used) : [], lim = dutyOpt().limit, need = used.reduce((a, h) => a + (h.count > lim ? 2 : 1), 0);
+  $('#roomInvGo').textContent = s.final ? 'Give rooms again' : 'Give rooms to invigilators';
+  $$('#roomInvBtns [data-pdf],#roomInvBtns [data-out],#roomInvBtns [data-prev]').forEach(b => b.style.display = s.final ? '' : 'none');
+  const ppl = dutyPeople(s).length;
+  let h = `<div>${esc(Duty.showDate(s.date))} ${s.session}: <b>${ppl}</b> on duty${s.reserves.length ? ` + ${s.reserves.length} reserve` : ''}. ${R ? `This seating uses <b>${used.length}</b> rooms and needs <b>${need}</b> invigilators.` : 'Generate the seating first.'}</div>`;
+  if (s.final) {
+    const stale = R && (used.map(x => x.name + ':' + x.count).join('|') !== s.rooms.map(r => r.hall + ':' + r.students).join('|'));
+    if (stale) h += `<div class="msg warn">The seating has changed since rooms were given. Click <b>Give rooms again</b>.</div>`;
+    h += ROOMWARN.map(w => `<div class="msg warn">${esc(w)}</div>`).join('');
+    h += `<table class="ed"><thead><tr><th>Room</th><th>Students</th><th>Invigilators</th></tr></thead><tbody>${s.rooms.map(r => `<tr><td><b>${esc(r.hall)}</b></td><td class="num">${r.students}</td><td>${r.inv.map(p => esc(p.name) + (p.dept ? ` <small>(${esc(p.dept)})</small>` : '')).join(', ') || '<span style="color:#b91c1c">nobody</span>'}</td></tr>`).join('')}${s.reserves.length ? `<tr><td>Reserve</td><td></td><td>${s.reserves.map(p => esc(p.name)).join(', ')}</td></tr>` : ''}</tbody></table>`;
+  }
+  box.innerHTML = h;
+  if (!R) $('#roomInvGo').style.display = 'none'; else $('#roomInvGo').style.display = '';
+}
+$('#roomInvGo').onclick = () => {
+  const key = S.date + ' ' + S.session, s = DUTY && DUTY.sessions.find(x => x.key === key);
+  if (!s || !R) return;
+  if (s.final && !confirm('Rooms were already given for this session. Give them again from the current seating?')) return;
+  const r = allocRooms(key); ROOMWARN = r ? r.warn : [];
+  renderRoomInv(); try { renderDuty(); } catch (e) { } runChecks('duty');
+  flash('Rooms given to invigilators.');
+};
+function pagesDuty(onlyKey) {
+  // one page per session; room numbers once rooms are given from the final seating of that session
   const nm = p => `${esc(p.name)}`;
-  return DUTY.sessions.map(s => { const inv = dutyPeople(s), rows = dutyRows(s), anyRoom = rows.some(x => x.room); return `<div class="page">${dutyHead('INVIGILATION DUTY')}
+  return DUTY.sessions.filter(s => !onlyKey || s.key === onlyKey).map(s => { const inv = dutyPeople(s), rows = dutyRows(s), anyRoom = rows.some(x => x.room); return `<div class="page">${dutyHead('INVIGILATION DUTY')}
     <div class="dsh">${new Date(s.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' }).toUpperCase()} &nbsp; ${Duty.showDate(s.date)} &nbsp; ${s.session} &nbsp; <span>(${esc(wShow(s.writers))})</span></div>
       <table class="duty"><thead><tr><th style="width:7%">NO</th><th style="text-align:left">NAME</th><th style="width:10%">DEPT</th><th style="width:16%">ROOM NO</th><th style="width:24%">SIGNATURE</th></tr></thead><tbody>
       ${rows.map((x, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${nm(x.p)}</td><td>${esc(x.p.dept || '')}</td>${x.span ? `<td class="rm"${x.span > 1 ? ` rowspan="${x.span}" style="vertical-align:middle"` : ''}><b>${esc(x.room)}</b></td>` : ''}<td></td></tr>`).join('')}
       ${s.reserves.map((p, i) => `<tr><td>R${i + 1}</td><td style="text-align:left">${nm(p)} <small>(reserve)</small></td><td>${esc(p.dept || '')}</td><td></td><td></td></tr>`).join('')}</tbody></table>
-      <p style="font-size:12px;margin-top:6px">${inv.length} invigilators${s.reserves.length ? ` + ${s.reserves.length} reserve` : ''}${anyRoom ? ` in ${s.rooms.length} rooms (${s.rooms.filter(r => r.inv.length > 1).length} rooms with 2 invigilators). Reserves stay in the exam cell.` : '. Room No to be filled by the exam cell.'}</p>
+      <p style="font-size:12px;margin-top:6px">${inv.length} invigilators${s.reserves.length ? ` + ${s.reserves.length} reserve` : ''}${anyRoom ? ` in ${s.rooms.length} rooms (${((n) => n === 1 ? '1 room' : n + ' rooms')(s.rooms.filter(r => r.inv.length > 1).length)} with 2 invigilators). Reserves stay in the exam cell.` : '. Room No to be filled by the exam cell.'}</p>
     <div class="sign"><div>SERIES EXAM COORDINATOR</div><div>PRINCIPAL</div></div></div>`; }).join('');
 }
 function pagesDutyStaff() {
@@ -6572,7 +6683,7 @@ $('#clrFixed').onclick = () => { if (!clrAsk('Remove all fixed-room students?'))
 $('#clrTT').onclick = () => { if (!clrAsk('Clear the series timetable?')) return; $('#ttTxt').value = ''; $('#ttTxt').dispatchEvent(new Event('input')); };
 $('#clrStaff').onclick = () => { if (!clrAsk('Clear the staff list and all their ticks, Max and dates?')) return; S.staffOpt = {}; $('#stTxt').value = ''; $('#stTxt').dispatchEvent(new Event('input')); };
 $('#clrClsHrs').onclick = () => { if (!clrAsk('Clear the class hours of all teachers?')) return; S.clsTxt = ''; $('#clsTxt').value = ''; Object.values(S.staffOpt || {}).forEach(o => { o.cls = ''; }); persist(); renderStaffTbl(); renderClassTT(); };
-$('#clrDuty').onclick = () => { if (!clrAsk('Remove the duties assigned?')) return; S.dutyResult = null; DUTY = null; persist(); renderDuty(); };
+$('#clrDuty').onclick = () => { if (!clrAsk('Remove the duties assigned?')) return; S.dutyResult = null; DUTY = null; S.dutyLock = null; persist(); renderDuty(); };
 $$('[data-clrbox]').forEach(b => b.onclick = () => { const t = $('#' + b.dataset.clrbox); t.value = ''; t.focus(); });
 function renderAll() { if (typeof renderSeries === 'function') try { renderSeries(); } catch (e) { } DUTY = S.dutyResult || null; $('#clsTxt').value = S.clsTxt || ''; $('#dmMark').value = S.dutyMark === 'tick' ? 'tick' : 'room';  $('#nbStyle').value = S.nbStyle === 'table' ? 'table' : 'cards'; $('#nbSize').value = S.nbSize || ''; $('#nbOrient').value = S.nbOrient || ''; renderDetails(); renderClasses(); renderHalls(); renderFixed(); renderDutyInputs(); renderDuty(); }
 renderAll();
