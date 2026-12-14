@@ -6635,8 +6635,7 @@ if (window.google && google.script && google.script.run) (function () {
     Cloud.finderBar = async () => {
       try {
         const all = await run('finderStats') || {}, keys = Object.keys(all).filter(k => all[k]).sort();
-        if (!keys.length) { fb.hidden = true; return; }
-        const today = nowKey(), k = all[today] ? today : keys[keys.length - 1], u = all[k];
+        const today = nowKey(), k = all[today] || !keys.length ? today : keys[keys.length - 1], u = all[k] || { opens: 0, students: 0 };
         fb.innerHTML = `&#128202; Seat finder ${show(k)}: <b>${u.opens}</b> opens &middot; <b>${u.students}</b> found`;
         fb.hidden = false;
       } catch (e) { }
