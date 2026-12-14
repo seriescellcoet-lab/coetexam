@@ -1034,7 +1034,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.0 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.1 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -6512,7 +6512,7 @@ if (window.google && google.script && google.script.run) (function () {
         <label class="f" style="text-align:left">Your name<input id="pinName" value="" placeholder="Type your name" autocomplete="off"></label>
         <label class="f" style="text-align:left;margin-top:8px">PIN<input id="pinVal" type="password" inputmode="numeric" autocomplete="off" style="font-size:20px;letter-spacing:6px;text-align:center"></label>
         <button class="pri" id="pinGo" style="margin-top:12px;width:100%;padding:10px;font-size:16px">Open the app</button>
-        <div id="pinMsg" style="margin-top:8px;color:#b42318;min-height:18px">${msg ? esc(msg) : ''}</div></div>`;
+        <div id="pinMsg" style="margin-top:8px;color:#b42318;min-height:18px">${msg ? esc(msg) : ''}</div><div style="margin-top:6px;font-size:11px;color:#8a94a6">${esc(((document.getElementById('verTag') || {}).textContent || '').trim())}</div></div>`;
       document.body.appendChild(box);
       const go = async () => {
         const n = $('#pinName').value.trim(), v = $('#pinVal').value.trim();
