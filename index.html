@@ -756,7 +756,7 @@ html.dark header.app img{filter:none}
     <div id="dutyOut" style="display:none">
       <div class="outbtns">
         <div class="ob"><b>Duty list (like the college's printed list)</b><span>Ticks by date and session.</span><label class="hint" style="display:none">Cells show <select id="dmMark"><option value="room">Room No</option><option value="tick">&#10003; tick only</option></select></label><button class="pri" data-pdf="dutymatrix">Download PDF</button> <button data-out="dutymatrix">Print</button> <button data-prev="dutymatrix">Preview</button></div>
-        <div class="ob"><b>Duty chart (session-wise)</b><span>Invigilators per session.</span><button class="pri" data-pdf="duty">Download PDF</button> <button data-out="duty">Print</button> <button data-prev="duty">Preview</button></div>
+        <div class="ob"><b>Duty chart (session-wise)</b><span>Invigilators and room numbers per session.</span><button class="pri" data-pdf="duty">Download PDF</button> <button data-out="duty">Print</button> <button data-prev="duty">Preview</button></div>
         <div class="ob"><b>Staff duty list</b><span>Dates for each person.</span><button class="pri" data-pdf="dutystaff">Download PDF</button> <button data-out="dutystaff">Print</button> <button data-prev="dutystaff">Preview</button></div>
         <div class="ob"><b>Consolidated duty report</b><span>Duties taken by each person, department totals.</span><button class="pri" data-pdf="dutyreport">Download PDF</button> <button id="dutyRepXls">Download Excel</button> <button data-out="dutyreport">Print</button> <button data-prev="dutyreport">Preview</button></div>
       </div>
@@ -810,6 +810,7 @@ html.dark header.app img{filter:none}
     <h3 id="hn">What is new (December 2026)</h3>
     <ul>
       <li><b>Even spread across halls.</b> In 1. Exam details, "Students in each hall" is <b>Even</b> by default: the app uses the same number of halls as before, but shares the students out so every hall has about the same number (no half-empty last hall). Choose <b>Full</b> to fill each hall before the next.</li>
+      <li><b>Room numbers on the duty chart.</b> The session-wise duty chart now shows each invigilator's room, as assigned by the rules (2 invigilators in rooms over the limit, ad hoc + permanent pairs, different departments). Reserves have no room.</li>
       <li><b>Consolidated duty report.</b> In the duty tab, after assigning duties: FN, AN, reserve and total duties for each person, department totals and a grand total, with the dates. Download as PDF or Excel. It counts replacements made on exam day.</li>
       <li><b>Ad hoc + permanent pairs.</b> In the duty tab staff table, tick <b>Ad hoc</b> for ad hoc faculty (ticked automatically when the designation says Adhoc, Guest or Contract). Then in 1. Rules, set "Two invigilators in one room" to <b>1 ad hoc + 1 permanent</b>. Rooms with one invigilator get anyone. If a session runs short, the room is filled with whoever is free and an orange note names it.</li>
       <li><b>Adding never wipes.</b> Uploading or pasting a list (classes, halls, timetable, staff, class times) <b>adds</b> to what is already there. You can upload part and paste the rest, in any order.</li>
@@ -1042,7 +1043,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.2 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.3 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -4711,6 +4712,9 @@ function dutyOutputCheck() {
         if (!head.includes(Duty.showDate(s.date)) || !head.includes(s.session)) P(`Session chart page ${i + 1} is headed "${head}", should be ${Duty.showDate(s.date)} ${s.session}`);
         const names = [...pg.querySelectorAll('table.duty tbody tr')].map(tr => txt(tr.querySelectorAll('td')[1]).replace(/\s*\(reserve\)$/, '')); n += names.length;
         const want = [...dutyPeople(s), ...(s.reserves || [])].map(p => p.name);
+        let rmLast = ''; const rmGot = [...pg.querySelectorAll('table.duty tbody tr')].map(tr => { const td = tr.querySelectorAll('td'), rc = tr.querySelector('td.rm'); const rm = rc ? (rmLast = txt(rc)) : td.length >= 5 ? txt(td[3]) : rmLast; return txt(td[1]).replace(/\s*\(reserve\)$/, '') + '@' + rm; }).sort();
+        const rmWant = [...dutyRows(s).map(x => x.p.name + '@' + x.room), ...(s.reserves || []).map(p => p.name + '@')].sort();
+        if (JSON.stringify(rmGot) !== JSON.stringify(rmWant)) P(`Session chart ${Duty.showDate(s.date)} ${s.session}: room numbers do not match the assignment`);
         if (JSON.stringify(names.slice().sort()) !== JSON.stringify(want.slice().sort())) { const a = names.filter(x => !want.includes(x)), b = want.filter(x => !names.includes(x)); P(`Session chart ${Duty.showDate(s.date)} ${s.session}: ${names.length} names printed for ${want.length} assigned${a.length ? '; printed but not assigned: ' + a.join(', ') : ''}${b.length ? '; assigned but missing: ' + b.join(', ') : ''}`); } });
       done.push(`Session chart: ${pages.length} sessions, ${n} names`); }
     // 4. consolidated report: each person's FN/AN/reserve/total and the grand total
@@ -6013,15 +6017,18 @@ function signBlock(h) {
 }
 function dutyHead(t) { return `<div class="ph"><div class="c">${embImg()}${esc(S.college)}</div><div class="e">${esc(S.exam)}</div><div style="font-size:17px;font-weight:800;margin:3px 0 4px;letter-spacing:.3px">${t}</div></div>`; }
 function dutyPeople(s) { return s.rooms.flatMap(r => r.inv); }
+/* room shown for a duty: the hall the duty was assigned to ("Room 1" placeholders, used when no halls are entered, stay blank) */
+const roomName = h => /^Room \d+$/.test(h || '') ? '' : (h || '');
+function dutyRows(s) { return s.rooms.flatMap(r => r.inv.map((p, i) => ({ p, room: roomName(r.hall), span: i === 0 ? r.inv.length : 0 }))); }
 function pagesDuty() {
-  // one page per session, invigilators only (the exam cell gives rooms by hand)
+  // one page per session; rooms as assigned (1 or 2 invigilators per room by the rule)
   const nm = p => `${esc(p.name)}`;
-  return DUTY.sessions.map(s => { const inv = dutyPeople(s); return `<div class="page">${dutyHead('INVIGILATION DUTY')}
+  return DUTY.sessions.map(s => { const inv = dutyPeople(s), rows = dutyRows(s), anyRoom = rows.some(x => x.room); return `<div class="page">${dutyHead('INVIGILATION DUTY')}
     <div class="dsh">${new Date(s.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' }).toUpperCase()} &nbsp; ${Duty.showDate(s.date)} &nbsp; ${s.session} &nbsp; <span>(${esc(wShow(s.writers))})</span></div>
       <table class="duty"><thead><tr><th style="width:7%">NO</th><th style="text-align:left">NAME</th><th style="width:10%">DEPT</th><th style="width:16%">ROOM NO</th><th style="width:24%">SIGNATURE</th></tr></thead><tbody>
-      ${inv.map((p, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${nm(p)}</td><td>${esc(p.dept || '')}</td><td></td><td></td></tr>`).join('')}
+      ${rows.map((x, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${nm(x.p)}</td><td>${esc(x.p.dept || '')}</td>${x.span ? `<td class="rm"${x.span > 1 ? ` rowspan="${x.span}" style="vertical-align:middle"` : ''}><b>${esc(x.room)}</b></td>` : ''}<td></td></tr>`).join('')}
       ${s.reserves.map((p, i) => `<tr><td>R${i + 1}</td><td style="text-align:left">${nm(p)} <small>(reserve)</small></td><td>${esc(p.dept || '')}</td><td></td><td></td></tr>`).join('')}</tbody></table>
-      <p style="font-size:12px;margin-top:6px">${inv.length} invigilators${s.reserves.length ? ` + ${s.reserves.length} reserve` : ''}. Room No to be filled by the exam cell.</p>
+      <p style="font-size:12px;margin-top:6px">${inv.length} invigilators${s.reserves.length ? ` + ${s.reserves.length} reserve` : ''}${anyRoom ? ` in ${s.rooms.length} rooms (${s.rooms.filter(r => r.inv.length > 1).length} rooms with 2 invigilators). Reserves stay in the exam cell.` : '. Room No to be filled by the exam cell.'}</p>
     <div class="sign"><div>SERIES EXAM COORDINATOR</div><div>PRINCIPAL</div></div></div>`; }).join('');
 }
 function pagesDutyStaff() {
@@ -6079,7 +6086,7 @@ $('#dutyXls').onclick = () => { if (DUTY) saveFile('Invigilation duty.xlsx', dut
 function dutyXlsBlob() {
   const wb = XLSX.utils.book_new();
   const a = [['Date', 'Session', 'Writing', 'Name', 'Dept', 'Duty', 'Room No']];
-  DUTY.sessions.forEach(s => { dutyPeople(s).forEach(p => a.push([Duty.showDate(s.date), s.session, wShow(s.writers), p.name, p.dept || '', 'Invigilator', ''])); s.reserves.forEach(p => a.push([Duty.showDate(s.date), s.session, wShow(s.writers), p.name, p.dept || '', 'Reserve', ''])); });
+  DUTY.sessions.forEach(s => { dutyRows(s).forEach(x => a.push([Duty.showDate(s.date), s.session, wShow(s.writers), x.p.name, x.p.dept || '', 'Invigilator', x.room])); s.reserves.forEach(p => a.push([Duty.showDate(s.date), s.session, wShow(s.writers), p.name, p.dept || '', 'Reserve', ''])); });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), 'Duty by session');
   const keys = DUTY.sessions.map(s => s.key);
   const m = [['Name', 'Dept', 'Designation', ...DUTY.sessions.map(s => `${Duty.showDate(s.date)} ${s.session}`), 'Total']];
