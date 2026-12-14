@@ -16,6 +16,7 @@ header.app .sp{flex:1}
 header.app button{background:#2c4c86;color:#fff;border:1px solid #4b6aa3}
 header.app #cLock{background:#c62828!important;border-color:#fff!important;color:#fff!important;font-weight:700;padding:5px 14px;white-space:nowrap;margin-left:6px}
 header.app #cLock:hover{background:#a51d1d!important}
+header.app #cFinder{background:#e3f4ea;color:#14532d;border:1px solid #7cc49a;border-radius:14px;padding:4px 12px;font-size:13px;white-space:nowrap;margin-left:8px;cursor:pointer;max-width:380px;overflow:hidden;text-overflow:ellipsis}
 header.app #cPeers{background:#fff4d6;color:#7a4b00;border:1px solid #f0c060;border-radius:14px;padding:4px 12px;font-size:13px;white-space:nowrap;margin-left:8px;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 main{max-width:1180px;margin:0 auto;padding:16px}
 nav.tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
@@ -6625,6 +6626,25 @@ if (window.google && google.script && google.script.run) (function () {
       $('#finderUseR').onclick = ev => { ev.preventDefault(); Cloud.finderUse(); };
     } catch (err) { e.hidden = true; }
   };
+  /* seat finder counter in the top bar (exam cell only): today's session if it has counts, else the latest one */
+  {
+    const fb = document.createElement('span'); fb.id = 'cFinder'; fb.hidden = true; fb.title = 'Students using the seat finder (about). Click to refresh.';
+    document.querySelector('header.app').insertBefore(fb, $('#cPeers') || $('#cLock'));
+    const nowKey = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${d.getHours() < 12 ? 'FN' : 'AN'}`; };
+    const show = k => { const [d, ss] = k.split(' '), p = d.split('-'); return `${p[2]}/${p[1]} ${ss}`; };
+    Cloud.finderBar = async () => {
+      try {
+        const all = await run('finderStats') || {}, keys = Object.keys(all).filter(k => all[k]).sort();
+        if (!keys.length) { fb.hidden = true; return; }
+        const today = nowKey(), k = all[today] ? today : keys[keys.length - 1], u = all[k];
+        fb.innerHTML = `&#128202; Seat finder ${show(k)}: <b>${u.opens}</b> opens &middot; <b>${u.students}</b> found`;
+        fb.hidden = false;
+      } catch (e) { }
+    };
+    fb.onclick = () => { Cloud.finderBar(); if (Cloud.finderUse) Cloud.finderUse(); };
+    [3000, 10000, 25000].forEach(t => setTimeout(Cloud.finderBar, t));
+    setInterval(() => { if (!document.hidden) Cloud.finderBar(); }, 60000);
+  }
   Cloud.saveBlob = async (folder, name, blob) => { await run('saveSessionFile', folder, name, await blobB64(blob), blob.type || 'application/octet-stream'); status(`${name} saved to Drive`); };
   Cloud.savePdf = async (name, blob) => { try { await run('saveSessionFile', sess(), name, await blobB64(blob), 'application/pdf'); status(`${name} also saved to Drive`); } catch (e) { status('Drive save failed: ' + e.message); } };
   $('#cPdfs').onclick = async () => { document.querySelector('nav.tabs button[data-t="t4"]').click(); await saveAll('seat', $('#cPdfs')); };
