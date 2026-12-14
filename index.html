@@ -590,6 +590,11 @@ html.dark header.app img{filter:none}
           <option value="col">Column by column (front to back)</option>
           <option value="row">Row by row (left to right)</option>
         </select></label>
+      <label class="f">Students in each hall
+        <select id="spread">
+          <option value="even">Even: about the same in every hall</option>
+          <option value="full">Full: fill each hall before the next</option>
+        </select></label>
       <label class="f">Drawing halls (single seats)
         <select id="dhPattern">
           <option value="col">Column-wise: A one batch, B another, alternating</option>
@@ -753,8 +758,9 @@ html.dark header.app img{filter:none}
         <div class="ob"><b>Duty list (like the college's printed list)</b><span>Ticks by date and session.</span><label class="hint" style="display:none">Cells show <select id="dmMark"><option value="room">Room No</option><option value="tick">&#10003; tick only</option></select></label><button class="pri" data-pdf="dutymatrix">Download PDF</button> <button data-out="dutymatrix">Print</button> <button data-prev="dutymatrix">Preview</button></div>
         <div class="ob"><b>Duty chart (session-wise)</b><span>Invigilators per session.</span><button class="pri" data-pdf="duty">Download PDF</button> <button data-out="duty">Print</button> <button data-prev="duty">Preview</button></div>
         <div class="ob"><b>Staff duty list</b><span>Dates for each person.</span><button class="pri" data-pdf="dutystaff">Download PDF</button> <button data-out="dutystaff">Print</button> <button data-prev="dutystaff">Preview</button></div>
+        <div class="ob"><b>Consolidated duty report</b><span>Duties taken by each person, department totals.</span><button class="pri" data-pdf="dutyreport">Download PDF</button> <button id="dutyRepXls">Download Excel</button> <button data-out="dutyreport">Print</button> <button data-prev="dutyreport">Preview</button></div>
       </div>
-      <div class="row"><button class="pri saveall" data-saveall="duty">Save all duty outputs (3 PDFs + Excel)</button><button class="saveall" data-savelocal="duty" title="Saves the same files on this laptop, in a folder per exam">&#128193; Save to laptop folder</button><a href="#" class="chdir hint" style="display:none"></a><button id="dutyXls">Download duties as Excel</button><span class="hint saveallmsg" id="saveDutyMsg"></span></div>
+      <div class="row"><button class="pri saveall" data-saveall="duty">Save all duty outputs (4 PDFs + Excel)</button><button class="saveall" data-savelocal="duty" title="Saves the same files on this laptop, in a folder per exam">&#128193; Save to laptop folder</button><a href="#" class="chdir hint" style="display:none"></a><button id="dutyXls">Download duties as Excel</button><span class="hint saveallmsg" id="saveDutyMsg"></span></div>
       <h3>Replace an invigilator (leave or absent on exam day)</h3>
       <p class="hint">Pick the person and the duty. The app suggests a reserve or a free teacher with the fewest duties; you can take it, pick another, or type a name.</p>
       <div class="row"><select id="repPerson" style="min-width:220px"></select><select id="repDuty" style="min-width:260px"></select><button class="pri" id="repGo">Find a replacement</button></div>
@@ -803,6 +809,8 @@ html.dark header.app img{filter:none}
 
     <h3 id="hn">What is new (December 2026)</h3>
     <ul>
+      <li><b>Even spread across halls.</b> In 1. Exam details, "Students in each hall" is <b>Even</b> by default: the app uses the same number of halls as before, but shares the students out so every hall has about the same number (no half-empty last hall). Choose <b>Full</b> to fill each hall before the next.</li>
+      <li><b>Consolidated duty report.</b> In the duty tab, after assigning duties: FN, AN, reserve and total duties for each person, department totals and a grand total, with the dates. Download as PDF or Excel. It counts replacements made on exam day.</li>
       <li><b>Ad hoc + permanent pairs.</b> In the duty tab staff table, tick <b>Ad hoc</b> for ad hoc faculty (ticked automatically when the designation says Adhoc, Guest or Contract). Then in 1. Rules, set "Two invigilators in one room" to <b>1 ad hoc + 1 permanent</b>. Rooms with one invigilator get anyone. If a session runs short, the room is filled with whoever is free and an orange note names it.</li>
       <li><b>Adding never wipes.</b> Uploading or pasting a list (classes, halls, timetable, staff, class times) <b>adds</b> to what is already there. You can upload part and paste the rest, in any order.</li>
       <li><b>Duplicates are caught.</b> The same class, hall or teacher twice is kept once, and the app tells you what it skipped. "Dr. Siju K", "SIJU K." and "K Siju" count as one person. If the same class or hall comes again with <b>different</b> numbers, a box asks which one to keep.</li>
@@ -1034,7 +1042,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.1 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.2 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -3552,11 +3560,27 @@ const Engine = (() => {
     const hallOut = [];
     const seatOf = {}; // cls -> roll -> seat
     let singleNo = 0;
-    for (const h0 of halls) {
+    // Even spread: only the halls in spreadSet are used, each filled to about the same fraction
+    const spreadSet = input.spreadSet ? new Set(input.spreadSet) : null, slack = +input.spreadSlack || 1;
+    const unitsOf = h => h.single ? Math.floor(seatsH(h) / k) : seatsH(h);
+    const keepFor = (h0, hi) => {
+      if (!spreadSet) return null;
+      const need = Math.max(0, ...queues.map((q, i) => q.length - ptr[i]));
+      const cap = halls.slice(hi).filter(x => spreadSet.has(x.name)).reduce((a, x) => a + unitsOf(x), 0);
+      const f = cap ? Math.min(1, need * slack / cap) : 1;
+      // drop back benches one at a time from the longest column until the hall holds its share
+      const keep = h0.cols.slice(), all = keep.reduce((a, b) => a + b, 0);
+      let drop = all - Math.min(all, Math.round(all * f));
+      while (drop-- > 0) { let c = 0; keep.forEach((n, i) => { if (n >= keep[c]) c = i; }); if (keep[c] <= 0) break; keep[c]--; }
+      return keep;
+    };
+    for (const [hi, h0] of halls.entries()) {
       // single-seat hall -> groups of k columns
       const h = h0.single ? Object.assign({}, h0, { seatCols: h0.cols, cols: Array.from({ length: Math.ceil(h0.cols.length / k) }, (_, g) => Math.max(...h0.cols.slice(g * k, g * k + k))) }) : h0;
       const absent = (c, r, pi) => h.single && (c * k + pi >= h.seatCols.length || r >= h.seatCols[c * k + pi]);
       const fx = fixed.filter(f => f.hall === h0.name);
+      if (spreadSet && !spreadSet.has(h0.name) && !fx.length) { hallOut.push({ name: h.name, cols: h.cols, single: h.single, seatCols: h.seatCols, benches: [], used: false }); continue; }
+      const keep = keepFor(h0, hi);
       if (!remaining() && !fx.length) { hallOut.push({ name: h.name, cols: h.cols, single: h.single, seatCols: h.seatCols, benches: [], used: false }); continue; }
       const fixedFail = f => errors.push(`Fixed rooms: no suitable seat left in ${h0.name} for ${f.cls} roll ${f.roll}.`);
       if (h0.single) {
@@ -3582,7 +3606,7 @@ const Engine = (() => {
           fixedFail(f);
         });
         h0.cols.forEach((n, ci) => {
-          for (let r = 0; r < n; r++) {
+          for (let r = 0; r < (keep ? keep[ci] : n); r++) {
             // column-wise: the column decides the batch; alternate seats: checkerboard
             const pi = ((check ? ci + r : ci) % 2 === 0) ? a : b;
             if (pi === null) continue;
@@ -3603,6 +3627,9 @@ const Engine = (() => {
         const maxR = Math.max(...h.cols);
         for (let r = 0; r < maxR; r++) h.cols.forEach((n, c) => { if (r < n) order.push([c, r]); });
       } else h.cols.forEach((n, c) => { for (let r = 0; r < n; r++) order.push([c, r]); });
+      // bench columns of this hall map to columns of h0 (same for benches; groups of k for single seats)
+      const keepB = keep ? (h.single ? h.cols.map((_, g) => Math.max(...keep.slice(g * k, g * k + k))) : keep) : null;
+      const fillOrder = keepB ? order.filter(([c, r]) => r < keepB[c]) : order;
       const grid = h.cols.map(n => Array.from({ length: n }, () => pos.map(() => null)));
       let usedB = 0;
       // fixed students first, from the front bench of the first column
@@ -3618,8 +3645,8 @@ const Engine = (() => {
         fixedFail(f);
       });
       const skipUntil = pos.map(() => 0);
-      for (let j = 0; j < order.length; j++) {
-        const [c, r] = order[j];
+      for (let j = 0; j < fillOrder.length; j++) {
+        const [c, r] = fillOrder[j];
         if (!remaining()) break;
         const onBench = new Set(grid[c][r].filter(Boolean).map(x => x.subject));
         let placed = false;
@@ -3630,13 +3657,13 @@ const Engine = (() => {
           const cand = q[ptr[pi]];
           const runStart = ptr[pi] === 0 || q[ptr[pi] - 1].cls !== cand.cls;
           if (smooth && (runStart || j === 0)) {
-            const n = runLen[pi][ptr[pi]], left = order.length - j;
+            const n = runLen[pi][ptr[pi]], left = fillOrder.length - j;
             if (n > left) {
-              if (left < minG) { skipUntil[pi] = order.length; return; }
+              if (left < minG) { skipUntil[pi] = fillOrder.length; return; }
               if (n - left < minG) {
                 const delay = minG - (n - left);
                 if (left - delay >= minG) { skipUntil[pi] = j + delay; return; }
-                skipUntil[pi] = order.length; return;
+                skipUntil[pi] = fillOrder.length; return;
               }
             }
           }
@@ -3651,6 +3678,7 @@ const Engine = (() => {
         });
         if (placed) usedB = Math.max(usedB, j + 1);
       }
+      if (spreadSet) usedB = grid.reduce((a, col) => a + col.filter(b => b.some(Boolean)).length, 0);
       hallOut.push({ name: h.name, cols: h.cols, single: h.single, seatCols: h.seatCols, grid, used: true, usedBenches: usedB });
     }
     if (errors.length) return { ok: false, errors, warnings, total, B, k };
@@ -3718,7 +3746,23 @@ const Engine = (() => {
     r.warnings.push('The selected halls have too few spare seats to avoid small groups, so every seat is used.');
     return r;
   }
-  return { parseRolls, normRollText, compress, rangesText, parseCols, benchesOf, seatsOf, colLetter, plan, planBest };
+  // Even spread: keep the number of halls the full plan needs, but share the students out so
+  // every one of those halls is filled to about the same level (like a hand-made plan).
+  function planEven(input) {
+    const r0 = planBest(input);
+    if (!r0.ok || input.spread === 'full') return r0;
+    const used = r0.halls.filter(h => h.used).map(h => h.name);
+    if (used.length < 2) return r0;
+    const base = Object.assign({}, input, { spreadSet: used });
+    if (input.smooth && r0.autoMin) base.minGroup = r0.autoMin;
+    if (!r0.autoMin && input.smooth && !(+input.minGroup > 0)) base.smooth = false;
+    for (const sl of [1, 1.03, 1.07, 1.12, 1.2, 1.3]) {
+      const r = plan(Object.assign({}, base, { spreadSlack: sl }));
+      if (r.ok) { r.autoMin = r0.autoMin; r.spread = true; r.warnings = r0.warnings; return r; }
+    }
+    return r0;
+  }
+  return { parseRolls, normRollText, compress, rangesText, parseCols, benchesOf, seatsOf, colLetter, plan, planBest, planEven };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
@@ -3729,7 +3773,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const KEY = 'seatplanner.v1';
 const COLLEGE_HALLS = 'EC1 7,7,7|EC2 7,7,7|EC3 7,7,7|EC4 7,7,6|EC5 8,8,8|EC6 8,7,7|CS1 7,7,7|CS2 7,7,7|CS3 8,8,7|CS4 8,8,7|CS5 8,8,7|CS6 8,8,7|CS7 8,8,7|CS8 8,8,7|CS9 8,8,7|CS10 8,8,7|CE2 8,8,8|CE3 8,7,7|CE4 7,7,7|ME1 6,6,6|ME3 7,7,7|ME4 7,7,7|EE2 6,6,6|EE3 6,6,6|EE4 8,7,7|MEDH1 7,7,7,7,7|MEDH2 7,7,7,7,7|CEDH4 6,6,6,6,6,5'.split('|').map(x => { const [name, cols] = x.split(' '); return { name, cols, use: true }; });
 const DEFAULT = {
-  college: 'COLLEGE OF ENGINEERING THALASSERY', exam: 'SERIES EXAMINATION', finderUrl: 'https://tinyurl.com/coetseatfinder', date: '', session: 'FN', perBench: 'auto', fillOrder: 'col', dhPattern: 'col', smooth: '', minGroup: '',
+  college: 'COLLEGE OF ENGINEERING THALASSERY', exam: 'SERIES EXAMINATION', finderUrl: 'https://tinyurl.com/coetseatfinder', date: '', session: 'FN', perBench: 'auto', fillOrder: 'col', spread: 'even', dhPattern: 'col', smooth: '', minGroup: '',
   classes: [{ name: '', subject: '', rolls: '', pa: '' }],
   halls: COLLEGE_HALLS.map(h => Object.assign({}, h))
 };
@@ -3756,7 +3800,7 @@ $$('nav.tabs button').forEach(b => b.onclick = () => {
 });
 
 /* exam details */
-['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'dhPattern', 'smooth', 'minGroup'].forEach(id => {
+['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'smooth', 'minGroup'].forEach(id => {
   const el = $('#' + id);
   el.addEventListener('input', () => { S[id] = el.value; if (id === 'exam') { S.examAuto = false; if (typeof showExamAuto === 'function') showExamAuto(); } if (id === 'date' && typeof refreshTitle === 'function') refreshTitle(); if ((id === 'date' || id === 'session') && typeof applySavedWriting === 'function') applySavedWriting(); persist(); stale(); });
 });
@@ -3782,7 +3826,7 @@ $('#qpSep').onclick = () => { const m = qpMap(false); qpClasses().forEach((n, i)
 $('#qpSame').onclick = () => { const m = qpMap(false); qpClasses().forEach(n => m[n] = 'V1'); renderQp(); persist(); stale(); try { totals(); } catch (x) { } toast('All classes write one paper (V1)'); };
 $('#ppc').addEventListener('change', e => { S.ppcBy = S.ppcBy || {}; const k = wKey(); if (e.target.checked) S.ppcBy[k] = true; else delete S.ppcBy[k]; renderQp(); persist(); stale(); stale(); try { totals(); } catch (x) { } if (typeof renderClasses === 'function') try { renderClasses(); } catch (x) { } });
 ['date', 'session'].forEach(id => $('#' + id).addEventListener('input', () => showPpc()));
-function renderDetails() { showPpc(); ['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'dhPattern', 'smooth', 'minGroup'].forEach(id => $('#' + id).value = S[id] ?? DEFAULT[id] ?? '');  if (typeof refreshTitle === 'function') try { refreshTitle(); } catch (e) { } if (typeof showEmblem === 'function') try { showEmblem(); } catch (e) { } }
+function renderDetails() { showPpc(); ['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'smooth', 'minGroup'].forEach(id => $('#' + id).value = S[id] ?? DEFAULT[id] ?? '');  if (typeof refreshTitle === 'function') try { refreshTitle(); } catch (e) { } if (typeof showEmblem === 'function') try { showEmblem(); } catch (e) { } }
 
 /* classes */
 function renderClasses() {
@@ -4209,7 +4253,7 @@ $('#impGo').onclick = () => {
 function stale() { if (R) { R = null; setTimeout(renderVacant, 0); $('#outArea').style.display = 'none'; $('#genStats').innerHTML = ''; $('#seatChk').innerHTML = ''; $('#genMsgs').innerHTML = '<div class="msg warn">Inputs changed. Click Generate seating again.</div>'; } }
 $('#genBtn').onclick = () => {
   S.halls.forEach(h => { h.single = isDrawingHall(h.name); });
-  R = Engine.planBest(S);
+  R = Engine.planEven(S);
   const m = $('#genMsgs'); m.innerHTML = '';
   R.errors.forEach(e => m.insertAdjacentHTML('beforeend', `<div class="msg err">${esc(e)}</div>`));
   R.warnings.forEach(e => m.insertAdjacentHTML('beforeend', `<div class="msg warn">${esc(e)}</div>`));
@@ -4669,12 +4713,23 @@ function dutyOutputCheck() {
         const want = [...dutyPeople(s), ...(s.reserves || [])].map(p => p.name);
         if (JSON.stringify(names.slice().sort()) !== JSON.stringify(want.slice().sort())) { const a = names.filter(x => !want.includes(x)), b = want.filter(x => !names.includes(x)); P(`Session chart ${Duty.showDate(s.date)} ${s.session}: ${names.length} names printed for ${want.length} assigned${a.length ? '; printed but not assigned: ' + a.join(', ') : ''}${b.length ? '; assigned but missing: ' + b.join(', ') : ''}`); } });
       done.push(`Session chart: ${pages.length} sessions, ${n} names`); }
+    // 4. consolidated report: each person's FN/AN/reserve/total and the grand total
+    { box.innerHTML = pagesDutyReport(); let rows = 0, sum = 0; const anyR = [...truth.values()].some(l => l.some(x => x[1] === 'R'));
+      box.querySelectorAll('tr.rp').forEach(tr => { const td = [...tr.querySelectorAll('td')].map(txt); rows++; const name = td[1], l = truth.get(name);
+        if (!l) { P(`Duty report: ${name} is not a staff member`); return; }
+        const fn = l.filter(x => x[1] === 'D' && x[0].endsWith('FN')).length, an = l.filter(x => x[1] === 'D' && !x[0].endsWith('FN')).length, r = l.length - fn - an;
+        const got = anyR ? [td[4], td[5], td[6], td[7]] : [td[4], td[5], '0', td[6]]; sum += +got[3];
+        if (+got[0] !== fn || +got[1] !== an || +got[2] !== r || +got[3] !== l.length) P(`Duty report: ${name} shows FN ${got[0]}, AN ${got[1]}, reserve ${got[2]}, total ${got[3]}; should be ${fn}, ${an}, ${r}, ${l.length}`); });
+      const all = [...truth.values()].reduce((a, l) => a + l.length, 0), g = box.querySelector('tr.rg'), gt = g ? +txt(g.querySelectorAll('td')[anyR ? 5 : 4]) : NaN;
+      if (rows !== truth.size) P(`Duty report has ${rows} people for ${truth.size} staff`);
+      if (sum !== all || gt !== all) P(`Duty report total ${gt}, rows add up to ${sum}, should be ${all}`);
+      done.push(`Duty report: ${rows} staff, ${all} duties`); }
   } catch (e) { P('Duty output check could not finish: ' + e.message); } finally { box.remove(); }
   return { ok: !probs.length, probs, done };
 }
 function dutyOutHTML() {
   const c = dutyOutputCheck();
-  return c.ok ? `<div class="chk ok">&#10004; <b>Duty output check passed:</b> the duty list (ticks), staff duty list and session chart were read back and match the assignment. <small>${c.done.map(esc).join(' &middot; ')}</small></div>`
+  return c.ok ? `<div class="chk ok">&#10004; <b>Duty output check passed:</b> the duty list (ticks), staff duty list, session chart and duty report were read back and match the assignment. <small>${c.done.map(esc).join(' &middot; ')}</small></div>`
     : `<div class="chk bad">&#10008; <b>Duty output check found ${c.probs.length} problem${c.probs.length > 1 ? 's' : ''}:</b><ul>${c.probs.slice(0, 30).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
 }
 /* Check: every exam session has the invigilators the rule asks for, and nobody twice in one session */
@@ -4723,7 +4778,7 @@ function build(kind) {
   if (kind === 'vacant') return pageVacant();
   if (kind === 'nbrooms') return pagesNB(true);
   if (kind === 'duty') return pagesDuty(); if (kind === 'dutymatrix') return pagesDutyMatrix();
-  if (kind === 'dutystaff') return pagesDutyStaff();
+  if (kind === 'dutystaff') return pagesDutyStaff(); if (kind === 'dutyreport') return pagesDutyReport();
   const used = R.halls.filter(h => h.used);
   if (kind === 'hall') return used.map(pageHall).join('');
   if (kind === 'nb') return pagesNB();
@@ -4733,7 +4788,7 @@ function build(kind) {
 }
 /* small version line at the foot of every printed / PDF page */
 function stampPages(root) { const v = (($('#verTag') || {}).textContent || '').trim(); if (!v) return; root.querySelectorAll('.page').forEach(pg => { if (pg.querySelector(':scope > .pver')) return; const d = document.createElement('div'); d.className = 'pver'; d.textContent = 'CoET SeriesDesk ' + v; pg.appendChild(d); }); }
-const NAMES = { absent: 'ABSENTEES', absentsum: 'ABSENTEES SUMMARY', hall: 'CLASS', nb: 'NB', door: 'DOOR', seat: 'SEATLIST', spare: 'SPARE SEATS', duty: 'INVIGILATION DUTY', dutystaff: 'INVIGILATION DUTY STAFF', dutymatrix: 'DUTY LIST', vacant: 'VACANT SEATS', nbrooms: 'NB ROOM-WISE' };
+const NAMES = { absent: 'ABSENTEES', absentsum: 'ABSENTEES SUMMARY', hall: 'CLASS', nb: 'NB', door: 'DOOR', seat: 'SEATLIST', spare: 'SPARE SEATS', duty: 'INVIGILATION DUTY', dutystaff: 'INVIGILATION DUTY STAFF', dutymatrix: 'DUTY LIST', dutyreport: 'DUTY REPORT', vacant: 'VACANT SEATS', nbrooms: 'NB ROOM-WISE' };
 const ready = k => /^absent/.test(k) ? !!(S.absent && (k === 'absentsum' ? absKeys().length : (S.absent[ABSEL] && Object.keys(S.absent[ABSEL].cls || {}).length))) : /^duty/.test(k) ? !!DUTY : !!R;
 const outName = k => k === 'absent' ? `${ABSEL.split(' ')[0].split('-').reverse().map((x, i) => i === 2 ? x.slice(2) : x).join('_')} ${ABSEL.split(' ')[1] || ''} ABSENTEES`.trim() : k === 'absentsum' ? `${cleanName(seriesTag() || S.exam)} ABSENTEES SUMMARY` : /^duty/.test(k) ? NAMES[k] : `${filePrefix()} ${NAMES[k]}`.trim();
 /* Automatic checks: run after Generate, after duties are assigned or moved, and before every preview, print and PDF */
@@ -5779,7 +5834,7 @@ $('#dutyGo').onclick = () => {
       sessions.push({ date: s.date, session: s.session, writers: s.writers, rooms: q.rooms, est: true });
       return;
     }
-    const r = Engine.planBest(Object.assign({}, S, { classes, date: s.date, session: s.session }));
+    const r = Engine.planEven(Object.assign({}, S, { classes, date: s.date, session: s.session }));
     if (!r.ok) { msgs.push(`<div class="msg err">${Duty.showDate(s.date)} ${s.session} (${esc(wShow(s.writers))}): seating failed: ${esc(r.errors[0] || '')}</div>`); return; }
     sessions.push({ date: s.date, session: s.session, writers: s.writers, rooms: r.halls.filter(h => h.used).map(h => ({ hall: h.name, students: h.count })) });
   });
@@ -5977,6 +6032,49 @@ function pagesDutyStaff() {
   for (let i = 0; i < rows.length; i += per) pages.push(rows.slice(i, i + per));
   return pages.map(p => `<div class="page">${dutyHead('INVIGILATION DUTY - STAFF LIST')}<table class="duty"><tr><th style="width:6%">NO</th><th style="width:30%">NAME</th><th style="width:10%">DEPT</th><th>DUTIES (DATE, SESSION)</th><th style="width:8%">TOTAL</th></tr>${p.join('')}</table></div>`).join('');
 }
+/* Consolidated duty report: duties taken by each person (after replacements), grouped by department */
+function dutyReportData() {
+  const by = new Map(DUTY.counts.map(c => [c.name, { name: c.name, dept: c.dept || '', desig: c.desig || '', fn: 0, an: 0, r: 0, dates: [] }]));
+  const get = p => { if (!by.has(p.name)) by.set(p.name, { name: p.name, dept: p.dept || '', desig: p.desig || '', fn: 0, an: 0, r: 0, dates: [] }); return by.get(p.name); };
+  const ses = DUTY.sessions.slice().sort((a, b) => (a.date + (a.session === 'AN' ? 1 : 0)).localeCompare(b.date + (b.session === 'AN' ? 1 : 0)));
+  ses.forEach(s => {
+    const d = Duty.showDate(s.date).slice(0, 5);
+    dutyPeople(s).forEach(p => { const x = get(p); s.session === 'AN' ? x.an++ : x.fn++; x.dates.push(`${d} ${s.session}`); });
+    (s.reserves || []).forEach(p => { const x = get(p); x.r++; x.dates.push(`${d} ${s.session} (R)`); });
+  });
+  const people = [...by.values()].map(x => Object.assign(x, { tot: x.fn + x.an + x.r }));
+  const depts = [...new Set(people.map(x => x.dept || '-'))].map(d => { const l = people.filter(x => (x.dept || '-') === d); return { dept: d, people: l, fn: l.reduce((a, x) => a + x.fn, 0), an: l.reduce((a, x) => a + x.an, 0), r: l.reduce((a, x) => a + x.r, 0), tot: l.reduce((a, x) => a + x.tot, 0) }; });
+  const sum = k => depts.reduce((a, d) => a + d[k], 0);
+  return { depts, people, ses, fn: sum('fn'), an: sum('an'), r: sum('r'), tot: sum('tot') };
+}
+function pagesDutyReport() {
+  const D = dutyReportData(), first = D.ses[0], last = D.ses[D.ses.length - 1];
+  const span = first ? `${Duty.showDate(first.date)} to ${Duty.showDate(last.date)}` : '';
+  const anyR = D.r > 0;
+  const head = `<tr><th style="width:5%">NO</th><th style="text-align:left">NAME</th><th style="width:17%">DESIGNATION</th><th style="width:6%">DEPT</th><th style="width:5%">FN</th><th style="width:5%">AN</th>${anyR ? '<th style="width:7%">RESERVE</th>' : ''}<th style="width:6%">TOTAL</th><th style="width:30%">DATES</th></tr>`;
+  const rows = []; let no = 0;
+  D.depts.forEach(d => {
+    d.people.forEach(x => rows.push({ h: 1 + Math.floor(x.dates.length / 4), html: `<tr class="rp"><td>${++no}</td><td style="text-align:left"><b>${esc(x.name)}</b></td><td style="text-align:left"><small>${esc(x.desig)}</small></td><td>${esc(x.dept)}</td><td>${x.fn}</td><td>${x.an}</td>${anyR ? `<td>${x.r}</td>` : ''}<td><b>${x.tot}</b></td><td style="text-align:left;font-size:10px">${x.dates.map(esc).join(', ') || '-'}</td></tr>` }));
+    rows.push({ h: 1, html: `<tr class="rs" style="background:#eee;font-weight:700"><td></td><td style="text-align:left" colspan="3">${esc(d.dept)} total (${d.people.length} staff)</td><td>${d.fn}</td><td>${d.an}</td>${anyR ? `<td>${d.r}</td>` : ''}<td>${d.tot}</td><td></td></tr>` });
+  });
+  rows.push({ h: 1, html: `<tr class="rg" style="background:#ddd;font-weight:800"><td></td><td style="text-align:left" colspan="3">GRAND TOTAL (${D.people.length} staff)</td><td>${D.fn}</td><td>${D.an}</td>${anyR ? `<td>${D.r}</td>` : ''}<td>${D.tot}</td><td></td></tr>` });
+  const pages = []; let cur = [], h = 0; const per = 30;
+  rows.forEach(r => { if (h + r.h > per && cur.length) { pages.push(cur); cur = []; h = 0; } cur.push(r.html); h += r.h; });
+  if (cur.length) pages.push(cur);
+  const deptTbl = `<table class="duty" style="width:60%;margin:10px auto 0"><tr><th style="text-align:left">DEPARTMENT</th><th>STAFF</th><th>FN</th><th>AN</th>${anyR ? '<th>RESERVE</th>' : ''}<th>TOTAL DUTIES</th></tr>${D.depts.map(d => `<tr><td style="text-align:left">${esc(d.dept)}</td><td>${d.people.length}</td><td>${d.fn}</td><td>${d.an}</td>${anyR ? `<td>${d.r}</td>` : ''}<td><b>${d.tot}</b></td></tr>`).join('')}<tr style="font-weight:800;background:#eee"><td style="text-align:left">TOTAL</td><td>${D.people.length}</td><td>${D.fn}</td><td>${D.an}</td>${anyR ? `<td>${D.r}</td>` : ''}<td>${D.tot}</td></tr></table>`;
+  const info = `<div class="dsh" style="font-size:13px">${D.ses.length} sessions${span ? ' &middot; ' + span : ''} &middot; ${D.tot} duties${anyR ? ` (${D.fn + D.an} invigilation + ${D.r} reserve)` : ''} &middot; ${D.people.length} staff</div>`;
+  return pages.map((p, i) => `<div class="page">${dutyHead('CONSOLIDATED INVIGILATION DUTY REPORT')}${i === 0 ? info : ''}<table class="duty">${head}${p.join('')}</table>${i === pages.length - 1 ? deptTbl + '<div class="sign"><div>SERIES EXAM COORDINATOR</div><div>PRINCIPAL</div></div>' : ''}</div>`).join('');
+}
+function dutyReportSheets(wb) {
+  const D = dutyReportData(), a = [['No', 'Name', 'Designation', 'Dept', 'FN duties', 'AN duties', 'Reserve', 'Total', 'Dates']]; let no = 0;
+  D.depts.forEach(d => { d.people.forEach(x => a.push([++no, x.name, x.desig, x.dept, x.fn, x.an, x.r, x.tot, x.dates.join(', ')])); a.push(['', `${d.dept} total (${d.people.length} staff)`, '', '', d.fn, d.an, d.r, d.tot, '']); });
+  a.push(['', `GRAND TOTAL (${D.people.length} staff)`, '', '', D.fn, D.an, D.r, D.tot, '']);
+  const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = [{ wch: 5 }, { wch: 30 }, { wch: 26 }, { wch: 6 }, { wch: 9 }, { wch: 9 }, { wch: 8 }, { wch: 7 }, { wch: 60 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Consolidated report');
+  const b = [['Department', 'Staff', 'FN duties', 'AN duties', 'Reserve', 'Total duties'], ...D.depts.map(d => [d.dept, d.people.length, d.fn, d.an, d.r, d.tot]), ['TOTAL', D.people.length, D.fn, D.an, D.r, D.tot]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(b), 'Department totals');
+}
+$('#dutyRepXls').onclick = async () => { if (!DUTY) return; if (typeof needLib === 'function') await needLib('xlsx'); const wb = XLSX.utils.book_new(); dutyReportSheets(wb); saveFile(`${cleanName(seriesTag() || S.exam)} DUTY REPORT.xlsx`.trim(), new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); };
 $('#dutyXls').onclick = () => { if (DUTY) saveFile('Invigilation duty.xlsx', dutyXlsBlob()); };
 function dutyXlsBlob() {
   const wb = XLSX.utils.book_new();
@@ -5987,10 +6085,11 @@ function dutyXlsBlob() {
   const m = [['Name', 'Dept', 'Designation', ...DUTY.sessions.map(s => `${Duty.showDate(s.date)} ${s.session}`), 'Total']];
   DUTY.counts.forEach(c => m.push([c.name, c.dept, c.desig, ...DUTY.sessions.map(s => { const r = s.rooms.find(x => x.inv.some(p => p.name === c.name)); return r ? '\u2713' : s.reserves.some(p => p.name === c.name) ? 'R' : ''; }), c.n]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(m), 'Duty by staff');
+  dutyReportSheets(wb);
   return new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 /* Save all outputs at once: online into the Drive session folder, offline into the auto-save folder (or Downloads) */
-const SAVEALL = { absent: ['absent', 'absentsum'], seat: ['hall', 'nb', 'nbrooms', 'door', 'seat', 'spare', 'vacant'], duty: ['dutymatrix', 'duty', 'dutystaff'] };
+const SAVEALL = { absent: ['absent', 'absentsum'], seat: ['hall', 'nb', 'nbrooms', 'door', 'seat', 'spare', 'vacant'], duty: ['dutymatrix', 'duty', 'dutystaff', 'dutyreport'] };
 /* ---------- Absentees: class-wise. Classes writing a session come from the timetable (or the ticked classes); absent rolls typed per class ---------- */
 let ABSEL = '';
 const absCur = () => S.date ? `${S.date} ${S.session}` : '';
@@ -6164,7 +6263,7 @@ const NS_PARTS = [
   ['halls', 'Halls (with drawing halls) and fixed rooms', ['halls', 'fixedRows', 'fixed']],
   ['staff', 'Staff list with ticks (Ad hoc, Max, "no duty")', ['staffList', 'staffOpt']],
   ['names', 'Name matches (timetable name = staff name)', ['nameAlias']],
-  ['set', 'Settings: college, emblem, students per bench, fill order, invigilator rule, notice board style', ['college', 'emblem', 'embOn', 'perBench', 'fillOrder', 'dhPattern', 'smooth', 'minGroup', 'nbStyle', 'nbSize', 'nbOrient', 'invOpt', 'dutyMark', 'finderUrl']],
+  ['set', 'Settings: college, emblem, students per bench, fill order, invigilator rule, notice board style', ['college', 'emblem', 'embOn', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'smooth', 'minGroup', 'nbStyle', 'nbSize', 'nbOrient', 'invOpt', 'dutyMark', 'finderUrl']],
   ['cls', "Teachers' class times", ['clsTxt', 'ttExtra']],
   ['classes', 'Classes and roll numbers (same students write series 2)', ['classes']]
 ];
