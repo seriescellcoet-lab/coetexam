@@ -698,7 +698,7 @@ html.dark header.app img{filter:none}
       <label class="f">Same person in FN and AN of one day
         <select id="invSameDay"><option value="avoid">One duty a day first (FN + AN only if more staff needed)</option><option value="never">Never (except people ticked "FN + AN same day ok")</option><option value="allow">Allow for everyone</option></select></label>
       <label class="f">Two invigilators in one room
-        <select id="invMixDept"><option value="mix">Prefer different departments</option><option value="any">Any</option></select></label>
+        <select id="invMixDept"><option value="mix">Prefer different departments</option><option value="any">Any</option><option value="adhoc">1 ad hoc + 1 permanent (different departments if possible)</option></select></label>
     </div>
     <p class="hint">Above the limit: 2 invigilators in the room.</p>
 
@@ -727,6 +727,7 @@ html.dark header.app img{filter:none}
       <div id="stTblEmpty" class="msg warn">Add the staff list above to see the tick table.</div>
       <div id="stTblWrap" style="max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px">
       <table class="ed" id="stTbl"><thead><tr><th>#</th><th>Name</th><th>Dept</th>
+        <th><label><input type="checkbox" data-all="adhoc" style="width:auto"> Ad hoc</label><br><small>tick = ad hoc</small></th>
         <th><label><input type="checkbox" data-all="on" style="width:auto"> Duty</label><br><small>untick = no duty</small></th>
         <th><label><input type="checkbox" data-all="fn" style="width:auto"> FN ok</label></th>
         <th><label><input type="checkbox" data-all="an" style="width:auto"> AN ok</label></th>
@@ -802,6 +803,7 @@ html.dark header.app img{filter:none}
 
     <h3 id="hn">What is new (December 2026)</h3>
     <ul>
+      <li><b>Ad hoc + permanent pairs.</b> In the duty tab staff table, tick <b>Ad hoc</b> for ad hoc faculty (ticked automatically when the designation says Adhoc, Guest or Contract). Then in 1. Rules, set "Two invigilators in one room" to <b>1 ad hoc + 1 permanent</b>. Rooms with one invigilator get anyone. If a session runs short, the room is filled with whoever is free and an orange note names it.</li>
       <li><b>Adding never wipes.</b> Uploading or pasting a list (classes, halls, timetable, staff, class times) <b>adds</b> to what is already there. You can upload part and paste the rest, in any order.</li>
       <li><b>Duplicates are caught.</b> The same class, hall or teacher twice is kept once, and the app tells you what it skipped. "Dr. Siju K", "SIJU K." and "K Siju" count as one person. If the same class or hall comes again with <b>different</b> numbers, a box asks which one to keep.</li>
       <li><b>Typing the staff list:</b> one teacher per line, parts separated by commas: <code>SIJU K, ME, Assistant Professor, 16/03</code> (the date part is optional). Pasting from Excel also works.</li>
@@ -5063,7 +5065,7 @@ const Duty = (() => {
       // same-day preference: "both" = happy to take FN and AN of one day; "one a day" = never both
       const day = /\b(both|fn\s*(\+|&|and)\s*an|double ok|two a day)\b/i.test(extra) ? 'both' : /\b(one a day|one per day|single|no double|not both)\b/i.test(extra) ? 'one' : '';
       const only = /\bfn only\b|\bonly fn\b/i.test(extra) ? 'FN' : /\ban only\b|\bonly an\b/i.test(extra) ? 'AN' : '';
-      out.push({ name, dept: deptCode(cells[1]), desig: cells[2] || '', na, max, day, fn: only !== 'AN', an: only !== 'FN', on: max !== 0 });
+      out.push({ name, dept: deptCode(cells[1]), desig: cells[2] || '', adhoc: /\bad[\s.-]*hoc\b|\bguest\b|\bcontract/i.test((cells[2] || '') + ' ' + extra), na, max, day, fn: only !== 'AN', an: only !== 'FN', on: max !== 0 });
     });
     return out;
   }
@@ -5079,19 +5081,25 @@ const Duty = (() => {
       const key = s.date + ' ' + s.session, used = new Set();
       const avail = staff.filter(p => p.on !== false && (s.session === 'AN' ? p.an !== false : p.fn !== false) && !p.na.some(n => n.date === s.date && (!n.session || n.session === s.session)) && (p.max === null || count.get(p.name) < p.max));
       const sameDay = byDay.get(s.date) || new Set();
-      const pick = (avoidDept) => {
+      const pick = (avoidDept, want) => {
         const blockDay = p => sameDay.has(p.name) && (p.day === 'one' || (opt.sameDay === 'never' && p.day !== 'both'));
         const c = avail.filter(p => !used.has(p.name) && (p.max === null || count.get(p.name) < p.max) && !blockDay(p));
         if (!c.length) return null;
         const dayPen = p => opt.sameDay !== 'allow' && sameDay.has(p.name) && p.day !== 'both' ? 1 : 0;
-        c.sort((a, b) => (dayPen(a) - dayPen(b)) || (count.get(a.name) - count.get(b.name))
+        const tp = p => want === undefined || want === null ? 0 : (!!p.adhoc === want ? 0 : 1);
+        c.sort((a, b) => (tp(a) - tp(b)) || (dayPen(a) - dayPen(b)) || (count.get(a.name) - count.get(b.name))
           || (avoidDept ? ((a.dept && a.dept === avoidDept) - (b.dept && b.dept === avoidDept)) : 0)
           || (hash(a.name + key) - hash(b.name + key)));
         const p = c[0]; used.add(p.name); count.set(p.name, count.get(p.name) + 1); sameDay.add(p.name); return p;
       };
       const rooms = s.rooms.map(r => ({ hall: r.hall, students: r.students, need: r.students > opt.limit ? 2 : 1, inv: [] }));
       let short = 0;
-      rooms.forEach(r => { for (let i = 0; i < r.need; i++) { const p = pick(i && opt.mixDept === 'mix' && r.inv[0] ? r.inv[0].dept : ''); if (p) r.inv.push(p); else short++; } });
+      const pairRule = opt.mixDept === 'adhoc', notPaired = [];
+      rooms.forEach(r => { for (let i = 0; i < r.need; i++) {
+        const first = r.inv[0], want = pairRule && i && first ? !first.adhoc : null;
+        const p = pick(i && first && (opt.mixDept === 'mix' || pairRule) ? first.dept : '', want);
+        if (p) { r.inv.push(p); if (want !== null && !!p.adhoc !== want) notPaired.push(r.hall); } else short++; } });
+      if (notPaired.length) warnings.push(`${showDate(s.date)} ${s.session}: not enough ${staff.some(p => p.adhoc) ? 'free ad hoc or permanent staff' : 'ad hoc staff (none ticked in the staff list)'} to pair 1 ad hoc + 1 permanent in ${notPaired.join(', ')}. Filled with whoever was free.`);
       const reserves = [];
       for (let i = 0; i < opt.reserve; i++) { const p = pick(''); if (p) { reserves.push(p); } else short++; }
       byDay.set(s.date, sameDay);
@@ -5134,6 +5142,7 @@ function staffWithTicks() {
     const q = Object.assign({}, p);
     if ('on' in o) q.on = o.on;
     if ('fn' in o) q.fn = o.fn;
+    if ('adhoc' in o) q.adhoc = !!o.adhoc;
     if ('an' in o) q.an = o.an;
     if ('both' in o) q.day = o.both ? 'both' : (p.day === 'both' ? '' : p.day);
     if ('max' in o) q.max = o.max === '' || o.max === null ? null : Math.max(0, +o.max);
@@ -5149,6 +5158,7 @@ function renderStaffTbl() {
   const ed = examDates().sort(), naRange = ed.length ? `min="${ed[0]}" max="${ed[ed.length - 1]}"` : '';
   const naTxt = p => p.na.filter(n => !n.cls).map(n => { const [y, m, d] = n.date.split('-'); return `${d}/${m}${n.session ? ' ' + n.session : ''}`; }).join(', ');
   $('#stTbl tbody').innerHTML = list.map((p, i) => `<tr data-n="${esc(p.name)}"><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.dept)}</td>
+    <td style="text-align:center"><input type="checkbox" data-k="adhoc" ${p.adhoc ? 'checked' : ''} style="width:auto"></td>
     <td style="text-align:center"><input type="checkbox" data-k="on" ${p.on !== false ? 'checked' : ''} style="width:auto"></td>
     <td style="text-align:center"><input type="checkbox" data-k="fn" ${p.fn !== false ? 'checked' : ''} style="width:auto"></td>
     <td style="text-align:center"><input type="checkbox" data-k="an" ${p.an !== false ? 'checked' : ''} style="width:auto"></td>
@@ -5887,7 +5897,8 @@ $('#repGo').onclick = () => {
     const free = staff.filter(p => p.name !== name && !inSess.has(p.name) && p.on !== false && (s.session === 'AN' ? p.an !== false : p.fn !== false)
       && !p.na.some(n => n.date === s.date && (!n.session || n.session === s.session)) && (p.max === null || (cnt.get(p.name) || 0) < p.max)
       && !(sameDay.has(p.name) && (p.day === 'one' || (opt.sameDay === 'never' && p.day !== 'both'))));
-    free.sort((a, b) => ((cnt.get(a.name) || 0) - (cnt.get(b.name) || 0)) || ((sameDay.has(a.name) && a.day !== 'both') - (sameDay.has(b.name) && b.day !== 'both')));
+    const me = staff.find(p => p.name === name), sameType = p => opt.mixDept === 'adhoc' && me ? (!!p.adhoc === !!me.adhoc ? 0 : 1) : 0;
+    free.sort((a, b) => (sameType(a) - sameType(b)) || ((cnt.get(a.name) || 0) - (cnt.get(b.name) || 0)) || ((sameDay.has(a.name) && a.day !== 'both') - (sameDay.has(b.name) && b.day !== 'both')));
     const res = d.ri >= 0 && s.reserves.length ? s.reserves[0] : null;
     return { d, s, free, sugg: res || free[0] || null, how: res ? 'reserve of this session' : 'free, no class or leave then' };
   });
@@ -6151,7 +6162,7 @@ $('#btnBackup').onclick = openBackup;
 /* ---------- start a new series from the last one ---------- */
 const NS_PARTS = [
   ['halls', 'Halls (with drawing halls) and fixed rooms', ['halls', 'fixedRows', 'fixed']],
-  ['staff', 'Staff list with ticks, Max and "no duty"', ['staffList', 'staffOpt']],
+  ['staff', 'Staff list with ticks (Ad hoc, Max, "no duty")', ['staffList', 'staffOpt']],
   ['names', 'Name matches (timetable name = staff name)', ['nameAlias']],
   ['set', 'Settings: college, emblem, students per bench, fill order, invigilator rule, notice board style', ['college', 'emblem', 'embOn', 'perBench', 'fillOrder', 'dhPattern', 'smooth', 'minGroup', 'nbStyle', 'nbSize', 'nbOrient', 'invOpt', 'dutyMark', 'finderUrl']],
   ['cls', "Teachers' class times", ['clsTxt', 'ttExtra']],
