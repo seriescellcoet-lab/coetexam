@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CoET Series Exam Manager</title>
+<title>CoET SeriesDesk</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;800&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem("cseTheme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
@@ -540,7 +540,7 @@ html.dark header.app img{filter:none}
 </head>
 <body>
 <header class="app">
-  <h1>CoET Series Exam Manager</h1>
+  <h1>CoET SeriesDesk</h1>
   <span class="sp"></span>
   <button id="btnNew" title="Start the next series (for example Odd Series 2). Halls, staff and settings are kept. This series is backed up first.">&#127381; New series</button>
   <button id="btnData" title="Save, open, back up or restore all your work">&#128190; Data &#9662;</button>
@@ -815,7 +815,7 @@ html.dark header.app img{filter:none}
       <li><b>&#128683; Absentees tab</b>: pick the exam session, the writing classes are listed, type the absent roll numbers. See <a href="#" data-help="ha">Absentees</a>.</li>
       <li><b>&#128737;&#65039; Backup</b> (in the <b>&#128190; Data</b> menu) and <b>New series</b> buttons at the top. See <a href="#" data-help="hbk">Backup and new series</a>.</li>
       <li><b>Invigilation duty, box 2 "Invigilators required"</b>: shows how many invigilators are needed, and how many halls need 2 or 1. See <a href="#" data-help="hq">Invigilators required</a>.</li>
-      <li>Every printed or PDF page has a small version line at the bottom, e.g. "CoET Series Exam Manager v3.0 &middot; SK &middot; Dec 2026", so you know which version made it.</li>
+      <li>Every printed or PDF page has a small version line at the bottom, e.g. "CoET SeriesDesk v3.0 &middot; SK &middot; Dec 2026", so you know which version made it.</li>
       <li><b>&#127769; Night / &#9728;&#65039; Day</b> button at the top right: dark screen for night work, light for day. Each laptop remembers it. Printouts and PDFs are always black on white.</li>
       <li><b>Arrows on headings</b>: click a section heading to hide or show it.</li>
       <li><b>College emblem</b>: tick "Print college emblem on sheets" in Exam details; it prints above the college name on every sheet.</li>
@@ -4732,7 +4732,7 @@ function build(kind) {
   if (kind === 'spare') return pageSpare();
 }
 /* small version line at the foot of every printed / PDF page */
-function stampPages(root) { const v = (($('#verTag') || {}).textContent || '').trim(); if (!v) return; root.querySelectorAll('.page').forEach(pg => { if (pg.querySelector(':scope > .pver')) return; const d = document.createElement('div'); d.className = 'pver'; d.textContent = 'CoET Series Exam Manager ' + v; pg.appendChild(d); }); }
+function stampPages(root) { const v = (($('#verTag') || {}).textContent || '').trim(); if (!v) return; root.querySelectorAll('.page').forEach(pg => { if (pg.querySelector(':scope > .pver')) return; const d = document.createElement('div'); d.className = 'pver'; d.textContent = 'CoET SeriesDesk ' + v; pg.appendChild(d); }); }
 const NAMES = { absent: 'ABSENTEES', absentsum: 'ABSENTEES SUMMARY', hall: 'CLASS', nb: 'NB', door: 'DOOR', seat: 'SEATLIST', spare: 'SPARE SEATS', duty: 'INVIGILATION DUTY', dutystaff: 'INVIGILATION DUTY STAFF', dutymatrix: 'DUTY LIST', vacant: 'VACANT SEATS', nbrooms: 'NB ROOM-WISE' };
 const ready = k => /^absent/.test(k) ? !!(S.absent && (k === 'absentsum' ? absKeys().length : (S.absent[ABSEL] && Object.keys(S.absent[ABSEL].cls || {}).length))) : /^duty/.test(k) ? !!DUTY : !!R;
 const outName = k => k === 'absent' ? `${ABSEL.split(' ')[0].split('-').reverse().map((x, i) => i === 2 ? x.slice(2) : x).join('_')} ${ABSEL.split(' ')[1] || ''} ABSENTEES`.trim() : k === 'absentsum' ? `${cleanName(seriesTag() || S.exam)} ABSENTEES SUMMARY` : /^duty/.test(k) ? NAMES[k] : `${filePrefix()} ${NAMES[k]}`.trim();
@@ -6117,7 +6117,7 @@ function backupSummary(d) {
 }
 function backupBlob() {
   let by = ''; try { by = localStorage.getItem('cseName') || ''; } catch (e) { }
-  return new Blob([JSON.stringify({ kind: 'CoET Series Exam Manager backup', made: new Date().toISOString(), by, exam: S.exam, data: S }, null, 1)], { type: 'application/json' });
+  return new Blob([JSON.stringify({ kind: 'CoET SeriesDesk backup', made: new Date().toISOString(), by, exam: S.exam, data: S }, null, 1)], { type: 'application/json' });
 }
 const backupName = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${cleanName(seriesTag() || S.exam)} BACKUP ${z(d.getDate())}_${z(d.getMonth() + 1)}_${String(d.getFullYear()).slice(2)} ${z(d.getHours())}${z(d.getMinutes())}.json`; };
 function restoreText(t) {
@@ -6508,7 +6508,7 @@ if (window.google && google.script && google.script.run) (function () {
     loginWait = new Promise(done => {
       const box = document.createElement('div'); box.className = 'modal on'; box.id = 'pinBox'; box.style.cssText = 'z-index:10000;background:rgba(20,48,94,.96)';
       let nm = ''; try { nm = localStorage.getItem(NM) || ''; } catch (e) { }
-      box.innerHTML = `<div class="box" style="max-width:400px;text-align:center"><div style="font-size:40px">&#128274;</div><h2 style="margin:4px 0 2px">CoET Series Exam Manager</h2><p class="hint" style="margin:0 0 12px">Enter the PIN given by the series cell.</p>
+      box.innerHTML = `<div class="box" style="max-width:400px;text-align:center"><div style="font-size:40px">&#128274;</div><h2 style="margin:4px 0 2px">CoET SeriesDesk</h2><p class="hint" style="margin:0 0 12px">Enter the PIN given by the series cell.</p>
         <label class="f" style="text-align:left">Your name<input id="pinName" value="" placeholder="Type your name" autocomplete="off"></label>
         <label class="f" style="text-align:left;margin-top:8px">PIN<input id="pinVal" type="password" inputmode="numeric" autocomplete="off" style="font-size:20px;letter-spacing:6px;text-align:center"></label>
         <button class="pri" id="pinGo" style="margin-top:12px;width:100%;padding:10px;font-size:16px">Open the app</button>
@@ -6710,7 +6710,7 @@ $('#embDef').onclick = e => { e.preventDefault(); delete S.emblem; persist(); sh
     const mk = document.createElement('div'); mk.className = 'brandmark'; mk.textContent = 'CoET';
     const bt = document.createElement('div'); bt.className = 'brandtxt';
     h1.replaceWith(bt); bt.appendChild(h1);
-    const sub = document.createElement('div'); sub.className = 'brandsub'; sub.textContent = 'College of Engineering Thalassery · Series Exam Cell'; bt.appendChild(sub);
+    const sub = document.createElement('div'); sub.className = 'brandsub'; sub.textContent = 'Series Exam Cell · College of Engineering Thalassery'; bt.appendChild(sub);
     bt.before(mk);
   }
   try { showEmblem(); } catch (e) { }
