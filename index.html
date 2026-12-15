@@ -561,10 +561,10 @@ html.dark header.app img{filter:none}
 </header>
 <main>
   <nav class="tabs">
-    <button data-t="t1" class="on"><span class="ti">&#128221;</span>1. Exam details</button>
-    <button data-t="t2"><span class="ti">&#128101;</span>2. Classes &amp; students</button>
-    <button data-t="t3"><span class="ti">&#127979;</span>3. Halls</button>
-    <button data-t="t4"><span class="ti">&#9881;&#65039;</span>4. Generate &amp; print</button>
+    <button data-t="t1" class="on"><span class="ti">&#128221;</span>Exam details</button>
+    <button data-t="t2"><span class="ti">&#128101;</span>Classes &amp; students</button>
+    <button data-t="t3"><span class="ti">&#127979;</span>Halls</button>
+    <button data-t="t4"><span class="ti">&#9881;&#65039;</span>Generate &amp; print</button>
     <button data-t="t7"><span class="ti">&#129489;&#8205;&#127979;</span>Invigilation duty</button>
     <button data-t="t8"><span class="ti">&#129681;</span>Vacant seats</button>
     <button data-t="t9"><span class="ti">&#128683;</span>Absentees</button>
@@ -821,8 +821,8 @@ html.dark header.app img{filter:none}
 
     <h3 id="hn">What is new (December 2026)</h3>
     <ul>
-      <li><b>Even spread across halls.</b> In 1. Exam details, "Students in each hall" is <b>Even</b> by default: the app uses the same number of halls as before, but shares the students out so every hall has about the same number (no half-empty last hall). Choose <b>Full</b> to fill each hall before the next.</li>
-      <li><b>Duty in two stages.</b> 1) One or two weeks before: assign duties, share the <b>Duty list</b> (ticks) with all faculty, then click <b>Lock duty list</b> so it does not change. 2) Each exam day: generate the seating, then in <b>4. Generate</b> click <b>Give rooms to invigilators</b>. People ticked for that session get the rooms actually used (2 in rooms over the limit, your pairing rule), rooms rotate so nobody gets the same room again if possible, extra people become reserves. Print the <b>Invigilators and rooms</b> sheet for that session.</li>
+      <li><b>Even spread across halls.</b> In Exam details, "Students in each hall" is <b>Even</b> by default: the app uses the same number of halls as before, but shares the students out so every hall has about the same number (no half-empty last hall). Choose <b>Full</b> to fill each hall before the next.</li>
+      <li><b>Duty in two stages.</b> 1) One or two weeks before: assign duties, share the <b>Duty list</b> (ticks) with all faculty, then click <b>Lock duty list</b> so it does not change. 2) Each exam day: generate the seating, then in <b>Generate</b> click <b>Give rooms to invigilators</b>. People ticked for that session get the rooms actually used (2 in rooms over the limit, your pairing rule), rooms rotate so nobody gets the same room again if possible, extra people become reserves. Print the <b>Invigilators and rooms</b> sheet for that session.</li>
       <li><b>No accidental reshuffle.</b> After duties are assigned, the button becomes a small <b>Start over (new duty list)</b> and asks first. When the list is locked it cannot be pressed. <b>Go back to previous duty list</b> brings back the list from before the last Start over or Clear.</li>
       <li><b>Duty outputs always visible.</b> The duty tab output buttons show all the time; the last duties stay loaded when you reopen the app.</li>
       <li><b>Consolidated duty report.</b> In the duty tab, after assigning duties: FN, AN, reserve and total duties for each person, department totals and a grand total, with the dates. Download as PDF or Excel. It counts replacements made on exam day.</li>
@@ -830,7 +830,7 @@ html.dark header.app img{filter:none}
       <li><b>Adding never wipes.</b> Uploading or pasting a list (classes, halls, timetable, staff, class times) <b>adds</b> to what is already there. You can upload part and paste the rest, in any order.</li>
       <li><b>Duplicates are caught.</b> The same class, hall or teacher twice is kept once, and the app tells you what it skipped. "Dr. Siju K", "SIJU K." and "K Siju" count as one person. If the same class or hall comes again with <b>different</b> numbers, a box asks which one to keep.</li>
       <li><b>Typing the staff list:</b> one teacher per line, parts separated by commas: <code>SIJU K, ME, Assistant Professor, 16/03</code> (the date part is optional). For ad hoc faculty add (Adhoc) after the designation: <code>B Nair, CE, Assistant Professor (Adhoc)</code>. Pasting from Excel also works.</li>
-      <li><b>Question paper versions</b>: when some classes get a different question paper for the same course (for example a first-years-only series), go to 2. Classes and, in the green "Who writes this session?" box, tick "Question paper: more than one version (V1, V2...)". A version picker then shows beside each writing class. All start on V1 (one paper for all, the usual rule). Pick V2, V3... to give a class its own paper; classes on the same version (for example ME and CE both V1) are never seated side by side, while different versions can share a bench. Two students of the same class never sit side by side. "All V1" resets to one paper; "All separate" gives each class its own version. Hall charts show the version, e.g. "S1ME (V1)", only when this is ticked. Saved for that date and session only.</li>
+      <li><b>Question paper versions</b>: when some classes get a different question paper for the same course (for example a first-years-only series), go to Classes and, in the green "Who writes this session?" box, tick "Question paper: more than one version (V1, V2...)". A version picker then shows beside each writing class. All start on V1 (one paper for all, the usual rule). Pick V2, V3... to give a class its own paper; classes on the same version (for example ME and CE both V1) are never seated side by side, while different versions can share a bench. Two students of the same class never sit side by side. "All V1" resets to one paper; "All separate" gives each class its own version. Hall charts show the version, e.g. "S1ME (V1)", only when this is ticked. Saved for that date and session only.</li>
       <li><b>Faster opening</b> (online app): the app shows at once; the Excel and PDF tools load in the background just after, and the PDF reader only when you upload a PDF. Drive saves go three at a time, and the 30-second check only downloads your data when someone changed it.</li>
       <li><b>&#128101; Also working now</b> (online app, top bar) shows who else has the app open, by the name typed at the PIN screen. A small message pops up when someone opens it, and the name goes about a minute after they close it. Their changes reach you within 30 seconds; avoid editing the same box at the same time.</li>
       <li><b>"Last saved by ..."</b> in the top bar shows for a few seconds after each save, then fades.</li>
@@ -850,10 +850,10 @@ html.dark header.app img{filter:none}
     <table class="ed htab">
       <thead><tr><th style="width:24%">Tab</th><th>What you do there</th></tr></thead>
       <tbody>
-        <tr><td>&#128221; <b>1. Exam details</b></td><td>Exam name, date and FN / AN. How many students sit on one bench.</td></tr>
-        <tr><td>&#128101; <b>2. Classes &amp; students</b></td><td>Which classes write this exam, their roll numbers and permanent absentees (PA).</td></tr>
-        <tr><td>&#127979; <b>3. Halls</b></td><td>Which rooms you can use and how many benches each room has. Students who must sit in a fixed room.</td></tr>
-        <tr><td>&#9881;&#65039; <b>4. Generate &amp; print</b></td><td>Makes the seating. Then print or save the hall charts, notice board, door displays and seat list.</td></tr>
+        <tr><td>&#128221; <b>Exam details</b></td><td>Exam name, date and FN / AN. How many students sit on one bench.</td></tr>
+        <tr><td>&#128101; <b>Classes &amp; students</b></td><td>Which classes write this exam, their roll numbers and permanent absentees (PA).</td></tr>
+        <tr><td>&#127979; <b>Halls</b></td><td>Which rooms you can use and how many benches each room has. Students who must sit in a fixed room.</td></tr>
+        <tr><td>&#9881;&#65039; <b>Generate &amp; print</b></td><td>Makes the seating. Then print or save the hall charts, notice board, door displays and seat list.</td></tr>
         <tr><td>&#129489;&#8205;&#127979; <b>Invigilation duty</b></td><td>Gives exam duty to teachers for every session of the series and prints the duty list.</td></tr>
         <tr><td>&#129681; <b>Vacant seats</b></td><td>Rooms that still have empty seats, for late or extra students.</td></tr>
         <tr><td>&#128683; <b>Absentees</b></td><td>After each exam, type the absent roll numbers of each class. Prints the absentees statement and a summary for the whole series.</td></tr>
@@ -864,10 +864,10 @@ html.dark header.app img{filter:none}
 
     <h3 id="hs">Steps for one exam session (seating)</h3>
     <ol>
-      <li>Open <b>1. Exam details</b>. Type the exam name, pick the date and FN or AN. Leave "Students per bench" on <b>Automatic</b>.</li>
-      <li>Open <b>2. Classes &amp; students</b>. In the green box, click the semesters that write today (for example S4, S6, S8). Check each class has the right roll numbers and PA.</li>
-      <li>Open <b>3. Halls</b>. Tick the rooms you can use. Untick rooms that are not free.</li>
-      <li>Open <b>4. Generate &amp; print</b>. Click <b>Generate seating</b>.</li>
+      <li>Open <b>Exam details</b>. Type the exam name, pick the date and FN or AN. Leave "Students per bench" on <b>Automatic</b>.</li>
+      <li>Open <b>Classes &amp; students</b>. In the green box, click the semesters that write today (for example S4, S6, S8). Check each class has the right roll numbers and PA.</li>
+      <li>Open <b>Halls</b>. Tick the rooms you can use. Untick rooms that are not free.</li>
+      <li>Open <b>Generate &amp; print</b>. Click <b>Generate seating</b>.</li>
       <li>Look at the boxes at the top. <b>Green</b> = all correct. <b>Red</b> = something is wrong; read the message and fix it.</li>
       <li>Click <b>Save all outputs</b> to save every PDF at once, or use <b>Print</b> / <b>Download PDF</b> for each one.</li>
       <li>For the next session, change the date or FN / AN in tab 1 and repeat from step 2.</li>
@@ -924,7 +924,7 @@ html.dark header.app img{filter:none}
     </ol>
     <p>Red <b>Clear</b> buttons inside the tabs empty one list. They ask first.</p>
 
-    <h3 id="h1">1. Exam details</h3>
+    <h3 id="h1">Exam details</h3>
     <ul>
       <li><b>College emblem</b>: the college emblem is built in. Tick <b>Print college emblem on sheets</b> to print it at the top of every sheet (hall charts, notice board, door, seat list, duty and absentee sheets), above the college name; untick it to leave it out. "Use a different picture" lets you pick another picture.</li>
       <li><b>Examination title</b> fills in by itself from <b>Which series is this?</b> and the month of the first exam in the timetable (or the date), e.g. "FIRST SERIES EXAMINATION (S3, S5, S7) NOVEMBER 2026". Type your own title if you like; then "Reset to automatic" brings the automatic one back.</li>
@@ -935,7 +935,7 @@ html.dark header.app img{filter:none}
       <li><b>Avoid small groups</b>: Yes stops a class being left with only 2 or 3 students in a room. It may leave a few seats empty.</li>
     </ul>
 
-    <h3 id="h2">2. Classes &amp; students</h3>
+    <h3 id="h2">Classes &amp; students</h3>
     <ul>
       <li><b>Writing tick</b>: tick = this class writes today. The green box ticks a whole semester at once. The app remembers the ticks for each date and FN / AN.</li>
       <li><b>Roll numbers</b>: write like <code>1-67</code> or <code>1-30, 32-67</code>.</li>
@@ -945,7 +945,7 @@ html.dark header.app img{filter:none}
       <li><b>Import ETLab list</b>: load the class list exported from ETLab (Excel, CSV or PDF).</li>
     </ul>
 
-    <h3 id="h3">3. Halls</h3>
+    <h3 id="h3">Halls</h3>
     <ul>
       <li><b>Load all college halls</b>: fills the list with all 28 rooms used in earlier series (EC1-EC6, CS1-CS10, CE2-CE4, ME1, ME3, ME4, EE2-EE4, MEDH1, MEDH2, CEDH4). Check the bench numbers once and correct any room that has changed.</li>
       <li>Rooms are filled from the top of the list down. Use the arrows to change the order. Untick a room to skip it.</li>
@@ -955,10 +955,10 @@ html.dark header.app img{filter:none}
       <li><b>Fixed rooms</b> (orange box at the top): a student who must sit in a certain room (for example a student with a disability). Click + Add student, pick class, roll number and room. They get a front bench in that room.</li>
     </ul>
 
-    <h3 id="h4">4. Generate &amp; print</h3>
+    <h3 id="h4">Generate &amp; print</h3>
     <ul>
       <li>Click <b>Generate seating</b> again after any change in tabs 1 to 3.</li>
-      <li><b>Seating check</b> and <b>Output check</b> (green / red) run by themselves. Green = every student has one seat and every printout matches. A green result shrinks to one line after 4 seconds (click it to see the details); a red one stays open. They show in 4. Generate &amp; print; the Vacant seats tab shows them only when there is a problem.</li>
+      <li><b>Seating check</b> and <b>Output check</b> (green / red) run by themselves. Green = every student has one seat and every printout matches. A green result shrinks to one line after 4 seconds (click it to see the details); a red one stays open. They show in Generate &amp; print; the Vacant seats tab shows them only when there is a problem.</li>
       <li><b>Hall chart</b>: one page per room, showing every bench, roll ranges, PA and space for absentees and signature.</li>
       <li><b>Notice board (NB)</b>: each class with its roll numbers and room, in big letters. Choose colour cards or a plain table, text size and portrait / landscape.</li>
       <li><b>Room-wise list</b>: all rooms and their classes on one sheet, for the exam cell.</li>
@@ -968,8 +968,8 @@ html.dark header.app img{filter:none}
       <li><b>Download PDF</b> saves a file. <b>Print</b> opens the printer window (choose "Save as PDF" there for the clearest text). <b>Preview</b> shows it on screen.</li>
       <li><b>Save all outputs</b>: saves all 7 PDFs and an Excel file in one click.</li>
       <li><b>Students can see this session</b>: tick it to show this seating on the students' mobile seat finder. Students see their room at once; their exact seat (for example <i>Left column &middot; Bench 3 &middot; Left seat</i>, benches counted from the board) shows only from 45 minutes before the exam (FN exam 10:00 AM, AN 2:00 PM, so seats show from 9:15 AM and 1:15 PM; times set in SeatFinder.gs).</li>
-      <li><b>Seat finder use</b> (online, 4. Generate &amp; print, under "Students can see this session"): how many times the seat finder was opened and how many students found their seat for this session. Only the exam cell sees it; it updates about once a minute (click refresh). Students' phones also remember their class and roll number, so next time they tap "Show my seat" (or "Not me / change").</li>
-      <li><b>&#128241; Share link &amp; QR</b> (4. Generate &amp; print, next to "Students can see this session"): shows the seat finder QR code and link, with buttons to send it on WhatsApp, copy a ready message, and download the QR picture (PNG) for WhatsApp groups. "change link" sets a different seat finder address (for example the GitHub page). The link and QR are never printed on the hall charts, notice board, door displays or other sheets.</li>
+      <li><b>Seat finder use</b> (online, Generate &amp; print, under "Students can see this session"): how many times the seat finder was opened and how many students found their seat for this session. Only the exam cell sees it; it updates about once a minute (click refresh). Students' phones also remember their class and roll number, so next time they tap "Show my seat" (or "Not me / change").</li>
+      <li><b>&#128241; Share link &amp; QR</b> (Generate &amp; print, next to "Students can see this session"): shows the seat finder QR code and link, with buttons to send it on WhatsApp, copy a ready message, and download the QR picture (PNG) for WhatsApp groups. "change link" sets a different seat finder address (for example the GitHub page). The link and QR are never printed on the hall charts, notice board, door displays or other sheets.</li>
       <li><b>Seat wording</b>: the student seat list and Find student seat show a seat as <i>Left column &middot; Bench 3 &middot; Left seat</i>. Columns as seen facing the board; benches counted from the board. Drawing halls keep seat labels like C4.</li>
     </ul>
 
@@ -1057,7 +1057,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.6 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.7 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -3554,7 +3554,7 @@ const Engine = (() => {
     const L = k === 2 ? L2 : L3;
     B = Bk(k);
     if (subjects.length < k) warnings.push(`Only ${subjects.length} different subject(s) for ${k} seats per bench. Some seat positions stay empty.`);
-    if (subjects.length === 1) warnings.push('All students write the same subject, so they can only sit one per bench.' + (ppc ? '' : ' If each class has its own question paper, tick "Question paper: more than one version" in 2. Classes.'));
+    if (subjects.length === 1) warnings.push('All students write the same subject, so they can only sit one per bench.' + (ppc ? '' : ' If each class has its own question paper, tick "Question paper: more than one version" in Classes.'));
     if (!L.safe) errors.push('Too few different subjects to seat ' + k + ' per bench without two students of the same subject side by side. Add halls or use fewer students per bench.');
     if (L.need > B) {
       const big = [...subjects].sort((a, b) => b.n - a.n)[0];
@@ -6048,7 +6048,7 @@ function renderLock() {
   const b = $('#dutyLock'); if (!b) return;
   b.style.display = DUTY ? '' : 'none';
   b.innerHTML = S.dutyLock ? '&#128275; Unlock' : '&#128274; Lock duty list';
-  $('#dutyLockMsg').innerHTML = DUTY && S.dutyLock ? `&#128274; Locked ${esc(lockShow())}. Who is on duty stays the same; give rooms each day in <b>4. Generate</b>.` : '';
+  $('#dutyLockMsg').innerHTML = DUTY && S.dutyLock ? `&#128274; Locked ${esc(lockShow())}. Who is on duty stays the same; give rooms each day in <b>Generate</b>.` : '';
   const g = $('#dutyGo');
   g.textContent = DUTY ? 'Start over (new duty list)' : 'Assign invigilation duties';
   g.classList.toggle('pri', !DUTY); g.classList.toggle('small', !!DUTY);
