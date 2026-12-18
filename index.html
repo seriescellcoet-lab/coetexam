@@ -500,6 +500,7 @@ header.app #btnData.open{background:rgba(255,255,255,.28)}
 .ddm button b{font-weight:600;color:#0f172a;font-size:13.5px}
 .ddm button small{color:#64748b;font-size:12px}
 @media print{.ddm{display:none!important}}
+.semchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.semchips>b{font-size:12px;font-weight:500;color:var(--muted);margin-right:2px}.semchips label{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #93c5fd;border-radius:999px;padding:3px 12px;font-weight:600;font-size:13px;cursor:pointer;user-select:none;background:#fff;color:#1e3a8a}.semchips label.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.semchips input{display:none}.semchips .semq{font-size:12px;border:0;background:none;color:#1d4ed8;text-decoration:underline;cursor:pointer;padding:2px 4px}
 .f.sertag>span{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:3px;display:block}
 
 /* exam details boxes */
@@ -577,7 +578,7 @@ html.dark header.app img{filter:none}
     <div class="dbox"><div class="dhead">Exam</div>
     <div class="grid2">
       <label class="f">College name<input id="college"></label>
-      <div class="f sertag"><span>Which series is this?</span><div class="row" style="margin:0"><select id="serYear" class="seryear"></select><select id="serSem"><option value="ODD">Odd semesters</option><option value="EVEN">Even semesters</option></select><select id="serNo"><option value="1">Series 1</option><option value="2">Series 2</option></select><select id="serGrp"><option value="FY">First years</option><option value="SR">Seniors</option><option value="ALL">All combined</option></select></div><div class="hint" id="serShow" style="margin-top:4px;font-size:12px"></div></div>
+      <div class="f sertag"><span>Which series is this?</span><div class="row" style="margin:0"><select id="serYear" class="seryear"></select><select id="serSem"><option value="ODD">Odd semesters</option><option value="EVEN">Even semesters</option></select><select id="serNo"><option value="1">Series 1</option><option value="2">Series 2</option></select></div><div class="semchips" id="serSems"></div><div class="hint" id="serShow" style="margin-top:4px;font-size:12px"></div></div>
       <div class="f"><label class="f">Examination title<input id="exam" placeholder="Fills in by itself after you choose the series"></label><div class="hint" id="examAuto" style="margin-top:4px;font-size:12px"></div></div>
       <label class="f">Date<input id="date" type="date"></label>
       <label class="f">Session<select id="session"><option>FN</option><option>AN</option></select></label>
@@ -821,6 +822,7 @@ html.dark header.app img{filter:none}
 
     <h3 id="hn">What is new (December 2026)</h3>
     <ul>
+      <li><b>Any semester mix in a series.</b> In Exam details, "Which series is this?" now has a tick for each semester: S1 alone, S3 alone, S3 + S5, S3 S5 S7 or all. The title and folder names follow the ticks, e.g. FIRST SERIES EXAMINATION (S3, S5).</li>
       <li><b>Even spread across halls.</b> In Exam details, "Students in each hall" is <b>Even</b> by default: the app uses the same number of halls as before, but shares the students out so every hall has about the same number (no half-empty last hall). Choose <b>Full</b> to fill each hall before the next.</li>
       <li><b>Duty in two stages.</b> 1) One or two weeks before: assign duties, share the <b>Duty list</b> (ticks) with all faculty, then click <b>Lock duty list</b> so it does not change. 2) Each exam day: generate the seating, then in <b>Generate</b> click <b>Give rooms to invigilators</b>. People ticked for that session get the rooms actually used (2 in rooms over the limit, your pairing rule), rooms rotate so nobody gets the same room again if possible, extra people become reserves. Print the <b>Invigilators and rooms</b> sheet for that session.</li>
       <li><b>No accidental reshuffle.</b> After duties are assigned, the button becomes a small <b>Start over (new duty list)</b> and asks first. When the list is locked it cannot be pressed. <b>Go back to previous duty list</b> brings back the list from before the last Start over or Clear.</li>
@@ -1036,15 +1038,16 @@ html.dark header.app img{filter:none}
   </ol>
   <p><b>Series</b> (tab 1, Exam details)</p>
   <ul>
-    <li>Choose the academic year (e.g. 2026-27), <b>Odd</b> or <b>Even</b> semesters, <b>Series 1</b> or <b>2</b>, and who writes: <b>S1 only</b> (S2 for even), <b>S3, S5, S7</b> (S4, S6, S8), or <b>All combined</b>.</li>
+    <li>Choose the academic year (e.g. 2026-27), <b>Odd</b> or <b>Even</b> semesters, <b>Series 1</b> or <b>2</b>, and tick the semesters that write. Any mix works: <b>S1</b> alone, <b>S3</b> alone, <b>S3 + S5</b>, <b>S3, S5, S7</b>, or <b>All</b> (same for S2, S4, S6, S8).</li>
+    <li>Each exam session can still have its own writers: tick them in the green <b>Who writes this session?</b> box in Classes, or take them from the series exam timetable.</li>
     <li>Saved folders get this name, e.g. <code>2026-27 ODD SERIES 2 - S3 S5 S7 - 16_03_27 FN</code>.</li>
   </ul>
   <p><b>New series</b> (button at the top)</p>
   <ol>
     <li>Click <b>New series</b>. The next series is chosen for you (Series 1 &rarr; Series 2 &rarr; next semesters). Change it if needed.</li>
-    <li>Tick what to copy: halls and fixed rooms, staff list with ticks, name matches, settings. Going from Series 1 to Series 2 of the same group, classes and class times are ticked too.</li>
+    <li>Tick what to copy: halls and fixed rooms, staff list with ticks, name matches, settings. Going from Series 1 to Series 2 with the same semesters (or some of them), classes and class times are ticked too.</li>
     <li>Want to copy from an older series (e.g. last year's Odd Series 1)? Click <b>Copy from a backup file instead</b> and pick its backup.</li>
-    <li>For <b>All combined</b>, you can also add the other group's classes from its backup.</li>
+    <li>If the new series has a semester the old one did not (e.g. S1 joins S3, S5), click <b>Also add ... classes from another backup</b> and pick that series' backup.</li>
     <li>Click <b>Start new series</b>. The series you are leaving is saved as a backup first, so nothing is lost. The timetable, duties and absentees start empty.</li>
   </ol>
   <h3 id="ha">Absentees</h3>
@@ -1057,7 +1060,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.7 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.8 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -6404,13 +6407,15 @@ const NS_PARTS = [
   ['classes', 'Classes and roll numbers (same students write series 2)', ['classes']]
 ];
 let NS_SRC = null, NS_SRCNAME = '', NS_EXTRA = null;
+const nsTo = () => ({ year: $('#nsYear').value, sem: $('#nsSem').value, no: $('#nsNo').value, sems: chipSems('ns') });
 function nsTicks() {
-  grpLabels('ns');
-  const to = { year: $('#nsYear').value, sem: $('#nsSem').value, no: $('#nsNo').value, grp: $('#nsGrp').value }, from = (NS_SRC || S).series || {};
-  const same = to.no === '2' && from.year === to.year && from.sem === to.sem && from.no === '1' && ((from.grp || 'SR') === to.grp || to.grp === 'ALL');
-  $('#nsAddBox').style.display = to.grp === 'ALL' ? '' : 'none';
+  const to = nsTo(), from = (NS_SRC || S).series || {}, fs = semsOf(from.grp || from.sems ? from : Object.assign({}, from, { grp: 'SR' }));
+  const shared = to.sems.filter(v => fs.includes(v)), missing = to.sems.filter(v => !fs.includes(v));
+  const same = to.no === '2' && from.year === to.year && from.sem === to.sem && from.no === '1' && shared.length > 0;
+  $('#nsAddBox').style.display = missing.length ? '' : 'none';
+  $('#nsAdd').textContent = missing.length ? `+ Also add ${missing.join(', ')} classes from another backup` : '+ Also add classes from another backup';
   $$('#nsList input').forEach(i => { i.checked = ['halls', 'staff', 'names', 'set'].includes(i.value) || (same && (i.value === 'classes' || i.value === 'cls')); });
-  $('#nsFrom').innerHTML = `Copying from: <b>${esc(NS_SRC ? NS_SRCNAME : (serTag(S.series) || S.exam) + ' (the series open now)')}</b>${same ? ' &middot; same semesters and group, so classes and class times are ticked too' : (from.grp && from.grp !== to.grp && to.grp !== 'ALL' ? ' &middot; a different group, so classes are not ticked. For the matching group use "Copy from a backup file"' : '')}`;
+  $('#nsFrom').innerHTML = `Copying from: <b>${esc(NS_SRC ? NS_SRCNAME : (serTag(S.series) || S.exam) + ' (the series open now)')}</b>${!to.sems.length ? ' &middot; <b style="color:#b42318">tick at least one semester that writes</b>' : same ? ` &middot; ${missing.length ? shared.join(', ') + ' wrote series 1 too' : 'same semesters'}, so classes and class times are ticked too${fs.some(v => !to.sems.includes(v)) ? ' (classes of ' + fs.filter(v => !to.sems.includes(v)).join(', ') + ' are kept but not ticked as writing)' : ''}` : (fs.length && !shared.length ? ' &middot; different semesters, so classes are not ticked. For the right semesters use "Copy from a backup file"' : '')}`;
   if (!$('#nsExam').dataset.edited) $('#nsExam').value = autoTitle(to, true);
 }
 function openNewSeries() {
@@ -6418,7 +6423,7 @@ function openNewSeries() {
   if (!m) {
     m = document.createElement('div'); m.className = 'modal'; m.id = 'nsBox'; m.style.zIndex = 10001;
     m.innerHTML = `<div class="box" style="max-width:620px"><h3 style="margin-top:0">Start a new series</h3>
-      <div class="row" style="margin:0 0 8px"><select id="nsYear"></select><select id="nsSem"><option value="ODD">Odd semesters</option><option value="EVEN">Even semesters</option></select><select id="nsNo"><option value="1">Series 1</option><option value="2">Series 2</option></select><select id="nsGrp"><option value="FY">First years</option><option value="SR">Seniors</option><option value="ALL">All combined</option></select></div>
+      <div class="row" style="margin:0 0 8px"><select id="nsYear"></select><select id="nsSem"><option value="ODD">Odd semesters</option><option value="EVEN">Even semesters</option></select><select id="nsNo"><option value="1">Series 1</option><option value="2">Series 2</option></select></div><div class="semchips" id="nsSems" style="margin:0 0 8px"></div>
       <label class="f">Examination title<input id="nsExam"></label>
       <p class="hint" id="nsFrom" style="margin:8px 0 2px"></p>
       <div class="row" style="margin:0"><button class="small" id="nsPick">Copy from a backup file instead</button><input type="file" id="nsFile" accept=".json" hidden></div>
@@ -6430,7 +6435,7 @@ function openNewSeries() {
       <div id="nsMsg" class="hint" style="margin-top:8px"></div></div>`;
     document.body.appendChild(m);
     $('#nsList').innerHTML = NS_PARTS.map(([id, label]) => `<label style="display:block"><input type="checkbox" value="${id}"> ${esc(label)}</label>`).join('');
-    ['nsYear', 'nsSem', 'nsNo', 'nsGrp'].forEach(id => $('#' + id).onchange = nsTicks);
+    ['nsYear', 'nsNo'].forEach(id => $('#' + id).onchange = nsTicks); $('#nsSem').onchange = () => { grpLabels('ns', nsTicks); nsTicks(); };
     $('#nsAdd').onclick = () => $('#nsAddFile').click();
     $('#nsAddFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t), d = o && o.kind && o.data ? o.data : o; const cl = (d.classes || []).filter(c => c.name); if (!cl.length) throw 0; NS_EXTRA = cl; $('#nsAddMsg').textContent = `${cl.length} classes from ${serTag(d.series) || f.name} will be added.`; } catch (err) { alert('No classes found in this file.'); } }); };
     $('#nsExam').oninput = () => { $('#nsExam').dataset.edited = '1'; };
@@ -6439,7 +6444,8 @@ function openNewSeries() {
     $('#nsFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t), d = o && o.kind && o.data ? o.data : o; if (!d || !('halls' in d || 'staffList' in d)) throw 0; NS_SRC = d; NS_SRCNAME = `${serTag(d.series) || d.exam || 'backup'} (file ${f.name})`; nsTicks(); } catch (err) { alert('This file is not a backup of this app.'); } }); };
     $('#nsGo').onclick = async () => {
       const keep = new Set($$('#nsList input:checked').map(i => i.value)), exam = $('#nsExam').value.trim() || 'SERIES EXAMINATION';
-      const to = { year: $('#nsYear').value, sem: $('#nsSem').value, no: $('#nsNo').value, grp: $('#nsGrp').value };
+      const to = nsTo();
+      if (!to.sems.length) { alert('Tick at least one semester that writes this series.'); return; }
       if (!confirm(`Start ${serTag(to)} ("${exam}")? The series open now is first saved as a backup, then the app is cleared except the ticked items.`)) return;
       $('#nsGo').disabled = true; $('#nsMsg').textContent = 'Saving a backup of the series open now...';
       const online = !!(window.Cloud && Cloud.saveBlob), bn = backupName();
@@ -6450,8 +6456,8 @@ function openNewSeries() {
       const old = NS_SRC || S, N = structuredClone(DEFAULT);
       NS_PARTS.forEach(([id, , keys]) => { if (keep.has(id)) keys.forEach(k => { if (old[k] !== undefined) N[k] = structuredClone(old[k]); }); });
       if (!keep.has('classes')) N.classes = [{ name: '', subject: '', rolls: '', pa: '' }];
-      else N.classes.forEach(c => { c.use = true; });
-      if (NS_EXTRA && to.grp === 'ALL') { N.classes = N.classes.filter(c => c.name); NS_EXTRA.forEach(c => { if (!N.classes.some(x => itemKey(x.name) === itemKey(c.name))) N.classes.push(Object.assign(structuredClone(c), { use: true })); }); if (!N.classes.length) N.classes = [{ name: '', subject: '', rolls: '', pa: '' }]; }
+      else N.classes.forEach(c => { const v = (String(c.name || '').toUpperCase().match(/^S\d+/) || [''])[0]; c.use = !v || to.sems.includes(v); });
+      if (NS_EXTRA) { N.classes = N.classes.filter(c => c.name); NS_EXTRA.forEach(c => { const v = (String(c.name || '').toUpperCase().match(/^S\d+/) || [''])[0]; if ((!v || to.sems.includes(v)) && !N.classes.some(x => itemKey(x.name) === itemKey(c.name))) N.classes.push(Object.assign(structuredClone(c), { use: true })); }); if (!N.classes.length) N.classes = [{ name: '', subject: '', rolls: '', pa: '' }]; }
       if (N.staffOpt) Object.values(N.staffOpt).forEach(o => { delete o.na; if (!keep.has('cls')) o.cls = ''; });
       N.exam = exam; N.series = to; N.examAuto = !$('#nsExam').dataset.edited; N.seriesSet = true; S = N; DUTY = null; ABSEL = ''; NS_SRC = null; NS_EXTRA = null; persist(); renderAll(); stale();
       m.classList.remove('on'); $('#nsGo').disabled = false;
@@ -6459,7 +6465,7 @@ function openNewSeries() {
     };
   }
   NS_SRC = null; NS_EXTRA = null; $('#nsAddMsg').textContent = ''; delete $('#nsExam').dataset.edited;
-  fillSeriesSel('ns', nextSeries(S.series));
+  const nx = nextSeries(S.series); fillSeriesSel('ns', nx); drawSemChips('ns', nx.sems, nsTicks);
   nsTicks();
   $('#nsKeep').textContent = window.Cloud && Cloud.saveBlob ? 'The old series is kept in Google Drive (Series Seating Planner / Backups). Restore it any time with Backup > Restore.' : 'The old series is downloaded as a backup file. Restore it any time with Backup > Restore.';
   $('#nsMsg').textContent = '';
@@ -6467,38 +6473,59 @@ function openNewSeries() {
 }
 /* ---------- series: academic year + odd/even + series 1/2 ---------- */
 function acYears(extra) { const y = new Date().getFullYear(), m = new Date().getMonth(), a = m >= 5 ? y : y - 1, out = []; for (let i = a - 2; i <= a + 2; i++) out.push(`${i}-${String(i + 1).slice(2)}`); if (extra && !out.includes(extra)) out.push(extra); return out.sort().reverse(); }
-function defSeries() { const y = new Date().getFullYear(), m = new Date().getMonth(), a = m >= 5 ? y : y - 1; return { year: `${a}-${String(a + 1).slice(2)}`, sem: m >= 5 && m <= 11 ? 'ODD' : 'EVEN', no: '1', grp: 'SR' }; }
-const grpName = x => !x.grp ? '' : x.grp === 'ALL' ? 'ALL' : x.grp === 'FY' ? (x.sem === 'ODD' ? 'S1' : 'S2') : (x.sem === 'ODD' ? 'S3 S5 S7' : 'S4 S6 S8');
-const serTag = x => x && x.year ? `${x.year} ${x.sem} SERIES ${x.no}${x.grp ? ' - ' + grpName(x) : ''}` : '';
+function defSeries() { const y = new Date().getFullYear(), m = new Date().getMonth(), a = m >= 5 ? y : y - 1; return { year: `${a}-${String(a + 1).slice(2)}`, sem: m >= 5 && m <= 11 ? 'ODD' : 'EVEN', no: '1', sems: m >= 5 && m <= 11 ? ['S3', 'S5', 'S7'] : ['S4', 'S6', 'S8'] }; }
+/* semesters writing the series: any mix, e.g. S1 alone, S3 + S5, S3 S5 S7 (old saves had grp FY / SR / ALL) */
+const SEM_SETS = { ODD: ['S1', 'S3', 'S5', 'S7'], EVEN: ['S2', 'S4', 'S6', 'S8'] };
+function semsOf(x) {
+  if (!x) return [];
+  const all = SEM_SETS[x.sem === 'EVEN' ? 'EVEN' : 'ODD'];
+  if (Array.isArray(x.sems)) return all.filter(v => x.sems.includes(v));
+  if (!x.grp) return [];
+  return x.grp === 'FY' ? all.slice(0, 1) : x.grp === 'ALL' ? all.slice() : all.slice(1);
+}
+const semShift = (list, d) => list.map(v => 'S' + (+v.slice(1) + d)).filter(v => /^S[1-8]$/.test(v));
+const grpName = x => { const v = semsOf(x); return !v.length ? '' : v.length === 4 ? 'ALL' : v.join(' '); };
+const serTag = x => x && x.year ? `${x.year} ${x.sem} SERIES ${x.no}${grpName(x) ? ' - ' + grpName(x) : ''}` : '';
 const seriesTag = () => serTag(S.series);
-function nextSeries(x) { x = x || defSeries(); const g = x.grp || 'SR'; if (x.no === '1') return { year: x.year, sem: x.sem, no: '2', grp: g }; if (x.sem === 'ODD') return { year: x.year, sem: 'EVEN', no: '1', grp: g }; const a = +x.year.slice(0, 4) + 1; return { year: `${a}-${String(a + 1).slice(2)}`, sem: 'ODD', no: '1', grp: g }; }
+function nextSeries(x) { x = x || defSeries(); const v = semsOf(x); if (x.no === '1') return { year: x.year, sem: x.sem, no: '2', sems: v }; if (x.sem === 'ODD') return { year: x.year, sem: 'EVEN', no: '1', sems: semShift(v, 1) }; const a = +x.year.slice(0, 4) + 1; return { year: `${a}-${String(a + 1).slice(2)}`, sem: 'ODD', no: '1', sems: semShift(v, -1) }; }
+/* chips: one per semester of the chosen odd/even half */
+function drawSemChips(prefix, list, onchg) {
+  const box = $(`#${prefix}Sems`); if (!box) return;
+  const odd = $(`#${prefix}Sem`).value !== 'EVEN', all = SEM_SETS[odd ? 'ODD' : 'EVEN'];
+  box.dataset.sems = list.join(',');
+  box.innerHTML = '<b>Who writes:</b>' + all.map(v => `<label class="${list.includes(v) ? 'on' : ''}"><input type="checkbox" value="${v}"${list.includes(v) ? ' checked' : ''}>${v}</label>`).join('') + '<button type="button" class="semq" data-q="all">All</button>';
+  box.querySelectorAll('input').forEach(i => i.onchange = () => { i.parentNode.classList.toggle('on', i.checked); box.dataset.sems = chipSems(prefix).join(','); onchg && onchg(); });
+  box.querySelector('[data-q="all"]').onclick = () => { const every = all.every(v => chipSems(prefix).includes(v)); drawSemChips(prefix, every ? [] : all.slice(), onchg); onchg && onchg(); };
+}
+const chipSems = prefix => $$(`#${prefix}Sems input:checked`).map(i => i.value);
 function fillSeriesSel(prefix, x) {
   $(`#${prefix}Year`).innerHTML = acYears(x.year).map(y => `<option${y === x.year ? ' selected' : ''}>${y}</option>`).join('');
-  $(`#${prefix}Sem`).value = x.sem; $(`#${prefix}No`).value = x.no; $(`#${prefix}Grp`).value = x.grp || 'SR';
+  $(`#${prefix}Sem`).value = x.sem; $(`#${prefix}No`).value = x.no; $(`#${prefix}Sem`).dataset.prev = x.sem;
 }
-function grpLabels(prefix) { const odd = $(`#${prefix}Sem`).value !== 'EVEN', g = $(`#${prefix}Grp`); const set = (v, t) => { const o = [...g.options].find(x => x.value === v); if (o) o.text = t; }; set('FY', odd ? 'S1 only' : 'S2 only'); set('SR', odd ? 'S3, S5, S7' : 'S4, S6, S8'); set('ALL', 'All combined'); }
-function showSerTag() { const e = $('#serShow'); if (e) e.textContent = S.seriesSet ? 'Saved files go in a folder named: ' + seriesTag() : 'Choose all four: year, odd or even, series 1 or 2, and who writes.'; }
-const SER_IDS = ['serYear', 'serSem', 'serNo', 'serGrp'];
+function grpLabels(prefix, onchg) { const el = $(`#${prefix}Sem`), now = el.value, prev = el.dataset.prev; if (!now) return; let v = chipSems(prefix); if (prev && prev !== now) v = semShift(v, now === 'EVEN' ? 1 : -1); el.dataset.prev = now; drawSemChips(prefix, v, onchg); }
+function showSerTag() { const e = $('#serShow'); if (e) e.textContent = S.seriesSet ? 'Saved files go in a folder named: ' + seriesTag() : 'Choose the year, odd or even, series 1 or 2, and tick the semesters that write (any mix: S1 alone, S3 + S5, S3 S5 S7...).'; }
+const SER_IDS = ['serYear', 'serSem', 'serNo'];
 function renderSeries() {
-  if (!S.series) S.series = defSeries(); if (!S.series.grp) S.series.grp = 'SR'; fillSeriesSel('ser', S.series);
+  if (!S.series) S.series = defSeries(); if (!Array.isArray(S.series.sems)) { S.series.sems = semsOf(S.series.grp ? S.series : Object.assign({}, S.series, { grp: 'SR' })); delete S.series.grp; } fillSeriesSel('ser', S.series);
   if (!S.seriesSet) SER_IDS.forEach(id => { const el = $('#' + id); if (!el.querySelector('option[value=""]')) el.insertAdjacentHTML('afterbegin', '<option value="">Choose...</option>'); el.value = ''; });
   else SER_IDS.forEach(id => { const o = $('#' + id).querySelector('option[value=""]'); if (o) o.remove(); });
-  grpLabels('ser'); showSerTag();
+  $('#serSem').dataset.prev = $('#serSem').value; drawSemChips('ser', S.seriesSet ? S.series.sems : [], serChanged); showSerTag();
 }
-SER_IDS.forEach(id => $('#' + id).addEventListener('change', () => {
-  grpLabels('ser');
+function serChanged() {
   if (SER_IDS.some(x => !$('#' + x).value)) { showSerTag(); return; }
+  const v = chipSems('ser'); if (!v.length) { const e = $('#serShow'); if (e) e.textContent = 'Tick at least one semester that writes this series.'; return; }
   SER_IDS.forEach(x => { const o = $('#' + x).querySelector('option[value=""]'); if (o) o.remove(); });
-  S.series = { year: $('#serYear').value, sem: $('#serSem').value, no: $('#serNo').value, grp: $('#serGrp').value }; S.seriesSet = true; showSerTag(); refreshTitle(); persist();
-}));
+  S.series = { year: $('#serYear').value, sem: $('#serSem').value, no: $('#serNo').value, sems: v }; S.seriesSet = true; showSerTag(); refreshTitle(); persist();
+}
+SER_IDS.forEach(id => $('#' + id).addEventListener('change', () => { if (id === 'serSem') grpLabels('ser', serChanged); serChanged(); }));
 /* examination title filled from the series (and the month of the exams) unless typed by hand */
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
-function grpText(x) { const odd = x.sem === 'ODD'; return x.grp === 'FY' ? (odd ? 'S1' : 'S2') : x.grp === 'ALL' ? (odd ? 'S1, S3, S5, S7' : 'S2, S4, S6, S8') : (odd ? 'S3, S5, S7' : 'S4, S6, S8'); }
+function grpText(x) { return semsOf(x).join(', '); }
 function seriesMonth() {
   let d = ''; try { const t = ttSessions().map(x => x.date).filter(Boolean).sort(); d = t[0] || ''; } catch (e) { }
   if (!d) d = S.date || ''; const m = /^(\d{4})-(\d{2})/.exec(d); return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : '';
 }
-function autoTitle(x, noMonth) { x = x || S.series || defSeries(); const mon = noMonth ? '' : seriesMonth(); return `${x.no === '2' ? 'SECOND' : 'FIRST'} SERIES EXAMINATION (${grpText(x)}) ${mon || x.year}`.trim(); }
+function autoTitle(x, noMonth) { x = x || S.series || defSeries(); const mon = noMonth ? '' : seriesMonth(); const g = grpText(x); return `${x.no === '2' ? 'SECOND' : 'FIRST'} SERIES EXAMINATION${g ? ' (' + g + ')' : ''} ${mon || x.year}`.trim(); }
 function showExamAuto() {
   const e = $('#examAuto'); if (!e) return;
   if (S.examAuto !== false) e.textContent = S.seriesSet ? 'Automatic: ' + (S.exam || '') : 'Choose "Which series is this?" first. The title then fills in by itself.';
