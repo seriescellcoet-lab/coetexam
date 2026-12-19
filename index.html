@@ -607,6 +607,8 @@ html.dark header.app img{filter:none}
           <option value="col">Column-wise: A one batch, B another, alternating</option>
           <option value="check">Alternate seats: A1, A3, A5 one batch; A2, A4 the other</option>
         </select></label>
+      <label class="f">Question papers in each hall
+        <select id="fewPapers"><option value="">Fewest (one paper per seat column where possible)</option><option value="off">Normal (fill halls in class order)</option></select></label>
       <label class="f">Avoid small groups of a class in a hall
         <select id="smooth"><option value="">No (use every seat)</option><option value="1">Yes (may leave a few seats empty)</option></select></label>
       <label class="f">Smallest group allowed in a hall<input id="minGroup" type="number" min="2" max="30" placeholder="Auto (from total students and seats)"></label>
@@ -1060,7 +1062,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.9 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.10 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -3911,7 +3913,7 @@ const Engine = (() => {
   // seat columns get whole blocks of one paper where possible. Kept only when it is better.
   function planPapers(input) {
     const r0 = planEven(input);
-    if (!r0.ok || input.fewPapers === false) return r0;
+    if (!r0.ok || input.fewPapers === false || input.fewPapers === 'off') return r0;
     const used = r0.halls.filter(h => h.used).map(h => h.name);
     const mg = input.smooth ? (r0.autoMin || Math.max(1, +input.minGroup || 1)) : 1;
     const base = Object.assign({}, input, { smooth: false, spreadSet: null });
@@ -3939,7 +3941,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const KEY = 'seatplanner.v1';
 const COLLEGE_HALLS = 'EC1 7,7,7|EC2 7,7,7|EC3 7,7,7|EC4 7,7,6|EC5 8,8,8|EC6 8,7,7|CS1 7,7,7|CS2 7,7,7|CS3 8,8,7|CS4 8,8,7|CS5 8,8,7|CS6 8,8,7|CS7 8,8,7|CS8 8,8,7|CS9 8,8,7|CS10 8,8,7|CE2 8,8,8|CE3 8,7,7|CE4 7,7,7|ME1 6,6,6|ME3 7,7,7|ME4 7,7,7|EE2 6,6,6|EE3 6,6,6|EE4 8,7,7|MEDH1 7,7,7,7,7|MEDH2 7,7,7,7,7|CEDH4 6,6,6,6,6,5'.split('|').map(x => { const [name, cols] = x.split(' '); return { name, cols, use: true }; });
 const DEFAULT = {
-  college: 'COLLEGE OF ENGINEERING THALASSERY', exam: 'SERIES EXAMINATION', finderUrl: 'https://tinyurl.com/coetseatfinder', date: '', session: 'FN', perBench: 'auto', fillOrder: 'col', spread: 'even', dhPattern: 'col', smooth: '', minGroup: '',
+  college: 'COLLEGE OF ENGINEERING THALASSERY', exam: 'SERIES EXAMINATION', finderUrl: 'https://tinyurl.com/coetseatfinder', date: '', session: 'FN', perBench: 'auto', fillOrder: 'col', spread: 'even', dhPattern: 'col', fewPapers: '', smooth: '', minGroup: '',
   classes: [{ name: '', subject: '', rolls: '', pa: '' }],
   halls: COLLEGE_HALLS.map(h => Object.assign({}, h))
 };
@@ -3966,7 +3968,7 @@ $$('nav.tabs button').forEach(b => b.onclick = () => {
 });
 
 /* exam details */
-['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'smooth', 'minGroup'].forEach(id => {
+['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'fewPapers', 'smooth', 'minGroup'].forEach(id => {
   const el = $('#' + id);
   el.addEventListener('input', () => { S[id] = el.value; if (id === 'exam') { S.examAuto = false; if (typeof showExamAuto === 'function') showExamAuto(); } if (id === 'date' && typeof refreshTitle === 'function') refreshTitle(); if ((id === 'date' || id === 'session') && typeof applySavedWriting === 'function') applySavedWriting(); persist(); stale(); });
 });
@@ -3992,7 +3994,7 @@ $('#qpSep').onclick = () => { const m = qpMap(false); qpClasses().forEach((n, i)
 $('#qpSame').onclick = () => { const m = qpMap(false); qpClasses().forEach(n => m[n] = 'V1'); renderQp(); persist(); stale(); try { totals(); } catch (x) { } toast('All classes write one paper (V1)'); };
 $('#ppc').addEventListener('change', e => { S.ppcBy = S.ppcBy || {}; const k = wKey(); if (e.target.checked) S.ppcBy[k] = true; else delete S.ppcBy[k]; renderQp(); persist(); stale(); stale(); try { totals(); } catch (x) { } if (typeof renderClasses === 'function') try { renderClasses(); } catch (x) { } });
 ['date', 'session'].forEach(id => $('#' + id).addEventListener('input', () => showPpc()));
-function renderDetails() { showPpc(); ['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'smooth', 'minGroup'].forEach(id => $('#' + id).value = S[id] ?? DEFAULT[id] ?? '');  if (typeof refreshTitle === 'function') try { refreshTitle(); } catch (e) { } if (typeof showEmblem === 'function') try { showEmblem(); } catch (e) { } }
+function renderDetails() { showPpc(); ['college', 'exam', 'date', 'session', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'fewPapers', 'smooth', 'minGroup'].forEach(id => $('#' + id).value = S[id] ?? DEFAULT[id] ?? '');  if (typeof refreshTitle === 'function') try { refreshTitle(); } catch (e) { } if (typeof showEmblem === 'function') try { showEmblem(); } catch (e) { } }
 
 /* classes */
 function renderClasses() {
@@ -6550,7 +6552,7 @@ const NS_PARTS = [
   ['halls', 'Halls (with drawing halls) and fixed rooms', ['halls', 'fixedRows', 'fixed']],
   ['staff', 'Staff list with ticks (Ad hoc, Max, "no duty")', ['staffList', 'staffOpt']],
   ['names', 'Name matches (timetable name = staff name)', ['nameAlias']],
-  ['set', 'Settings: college, emblem, students per bench, fill order, invigilator rule, notice board style', ['college', 'emblem', 'embOn', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'smooth', 'minGroup', 'nbStyle', 'nbSize', 'nbOrient', 'invOpt', 'dutyMark', 'finderUrl']],
+  ['set', 'Settings: college, emblem, students per bench, fill order, invigilator rule, notice board style', ['college', 'emblem', 'embOn', 'perBench', 'fillOrder', 'spread', 'dhPattern', 'fewPapers', 'smooth', 'minGroup', 'nbStyle', 'nbSize', 'nbOrient', 'invOpt', 'dutyMark', 'finderUrl']],
   ['cls', "Teachers' class times", ['clsTxt', 'ttExtra']],
   ['classes', 'Classes and roll numbers (same students write series 2)', ['classes']]
 ];
