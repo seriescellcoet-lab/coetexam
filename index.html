@@ -1060,7 +1060,7 @@ html.dark header.app img{filter:none}
   </ol>
 </section>
 </main>
-<div id="verTag">v3.8 &middot; SK &middot; Dec 2026</div>
+<div id="verTag">v3.9 &middot; SK &middot; Dec 2026</div>
 
 <div class="modal" id="shareModal"><div class="box" style="max-width:520px;text-align:center">
   <h2 style="margin-top:0">&#128241; Share the student seat finder</h2>
@@ -3549,10 +3549,96 @@ const Engine = (() => {
       return { lanes, need: Math.max(...lanes.map(l => l.n)), safe };
     }
 
+    // Fewer question papers per hall. Papers are laid end to end (like the normal "wrap" lanes),
+    // but where each hall's seat column starts and ends is chosen so that a paper ends at a hall
+    // end wherever possible (a few spare seats are used for that). Several paper orders are
+    // tried; the one with the fewest second papers in a seat column wins.
+    function packHalls(k, opt) {
+      if (opt.cache) return opt.cache;
+      const names = new Set(opt.halls), mg = Math.max(1, +opt.minG || 1), soft = Math.max(mg, 3);
+      let dhNo = 0;
+      const H = halls.filter(h => names.has(h.name)).map(h => {
+        const nf = fixed.filter(f => f.hall === h.name).length;
+        const lc = Array(k).fill(0), lanes = [];
+        if (h.single) {
+          const ab = [0, 0];
+          h.cols.forEach((n, ci) => { for (let r = 0; r < n; r++) ab[((input.dhPattern === 'check' ? ci + r : ci) % 2)]++; });
+          const la = dhNo % k, lb = (dhNo + 1) % k; dhNo++;
+          if (la !== lb) { lc[la] = Math.max(0, ab[0] - nf); lc[lb] = Math.max(0, ab[1] - nf); lanes.push(la, lb); } else { lc[la] = Math.max(0, ab[0] - nf); lanes.push(la); }
+        } else { for (let p = 0; p < k; p++) { lc[p] = Math.max(0, seatsH(h) - nf); lanes.push(p); } }
+        return { name: h.name, single: h.single, lc, lanes };
+      });
+      const S = subjects.map(s => ({ key: s.subject, first: s.first, items: s.classes.flatMap(c => c.laneSeated.map(r => ({ cls: c.name, subject: c.subject, roll: r }))) }));
+      const N = S.reduce((a, s) => a + s.items.length, 0);
+      const cells = []; for (let p = 0; p < k; p++) H.forEach((h, hi) => cells.push({ p, hi, cap: h.lc[p] }));
+      const capTot = cells.reduce((a, c) => a + c.cap, 0);
+      if (!H.length || capTot < N) return (opt.cache = []);
+      const f = N / capTot, C = cells.length;
+      // seeded shuffle so the same inputs always give the same seating
+      let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const orders = [S.slice().sort((a, b) => a.first - b.first), S.slice().sort((a, b) => b.items.length - a.items.length || a.first - b.first), S.slice().sort((a, b) => a.items.length - b.items.length || a.first - b.first)];
+      const evalOrder = o => {
+        const seq = o.flatMap(s => s.items);
+        const sRun = new Int32Array(N), cS = new Int32Array(N), cE = new Int32Array(N);
+        for (let i = 0; i < N; i++) sRun[i] = i && seq[i].subject !== seq[i - 1].subject ? sRun[i - 1] + 1 : (i ? sRun[i - 1] : 0);
+        for (let i = 0; i < N; i++) cS[i] = i && seq[i].cls === seq[i - 1].cls ? cS[i - 1] : i;
+        for (let i = N - 1; i >= 0; i--) cE[i] = i < N - 1 && seq[i].cls === seq[i + 1].cls ? cE[i + 1] : i + 1;
+        const frag = (a, b) => { // class pieces at the two ends of slice [a, b) that are cut and too small
+          let pen = 0;
+          const e1 = Math.min(b, cE[a]); if ((a > cS[a] || b < cE[a]) && e1 - a < soft) pen += e1 - a < mg ? 100 : 2;
+          if (cS[b - 1] > a || cE[a] < b) { const s2 = Math.max(a, cS[b - 1]); if (b < cE[b - 1] && b - s2 < soft) pen += b - s2 < mg ? 100 : 2; }
+          return pen;
+        };
+        let prev = new Float64Array(N + 1).fill(Infinity); prev[0] = 0;
+        const choice = []; let reach = 0;
+        for (let c = 0; c < C; c++) {
+          const cap = cells[c].cap, cur = new Float64Array(N + 1).fill(Infinity), ch = new Int16Array(N + 1).fill(-1), tgt = f * cap;
+          for (let x = 0; x <= reach; x++) {
+            const base = prev[x]; if (base === Infinity) continue;
+            const tMax = Math.min(cap, N - x);
+            for (let t = 0; t <= tMax; t++) {
+              let cost = base + 0.03 * Math.abs(t - tgt);
+              if (t > 0) cost += (sRun[x + t - 1] - sRun[x]) + frag(x, x + t);
+              if (cost < cur[x + t]) { cur[x + t] = cost; ch[x + t] = t; }
+            }
+          }
+          reach = Math.min(N, reach + cap); choice.push(ch); prev = cur;
+        }
+        if (prev[N] === Infinity) return null;
+        const take = new Array(C); let x = N;
+        for (let c = C - 1; c >= 0; c--) { const t = choice[c][x]; take[c] = t; x -= t; }
+        const starts = []; let y = 0; for (let c = 0; c < C; c++) { starts.push(y); y += take[c]; }
+        const hq = {}; let bad = false;
+        H.forEach((h, hi) => {
+          const q = h.lanes.map(p => { const c = p * H.length + hi; return seq.slice(starts[c], starts[c] + take[c]); });
+          const seen = new Set();
+          q.forEach(l => new Set(l.map(z => z.subject)).forEach(sj => { if (seen.has(sj)) bad = true; seen.add(sj); }));
+          hq[h.name] = h.single ? q : Array.from({ length: k }, (_, p) => q[h.lanes.indexOf(p)] || []);
+        });
+        if (bad) return null;
+        return { cost: prev[N], hq, o };
+      };
+      const found = [], tries = Math.max(10, Math.min(90, Math.floor(4e7 / Math.max(1, C * N * (capTot / C))))); // fixed count, so every laptop gives the same seating
+      const keep = r => { if (r && !found.some(x => Math.abs(x.cost - r.cost) < 1e-9)) found.push(r); return r; };
+      for (let i = 0; i < 6 && S.length > 2; i++) { const o = S.slice(); for (let j = o.length - 1; j > 0; j--) { const m = Math.floor(rnd() * (j + 1)); [o[j], o[m]] = [o[m], o[j]]; } orders.push(o); }
+      let best = null;
+      for (const o of orders) { const r = keep(evalOrder(o)); if (r && (!best || r.cost < best.cost)) best = r; }
+      // improve the best order by swapping or moving papers
+      for (let n = 0; best && S.length > 2 && n < tries; n++) {
+        const o = best.o.slice(), i = Math.floor(rnd() * o.length); let j = Math.floor(rnd() * (o.length - 1)); if (j >= i) j++;
+        if (rnd() < 0.5) [o[i], o[j]] = [o[j], o[i]]; else o.splice(j, 0, o.splice(i, 1)[0]);
+        const r = keep(evalOrder(o)); if (r && r.cost < best.cost) best = r;
+      }
+      found.sort((a, b) => a.cost - b.cost);
+      return (opt.cache = found.slice(0, 4).map(x => x.hq));
+    }
+
     let k;
     const L2 = lanesFor(2), L3 = lanesFor(3);
     const mode = String(input.perBench || 'auto');
-    if (mode === '2') k = 2; else if (mode === '3') k = 3;
+    const pack = input.pack || null;
+    if (pack) k = pack.k;
+    else if (mode === '2') k = 2; else if (mode === '3') k = 3;
     else k = (L2.need <= Bk(2) && L2.safe) ? 2 : 3;
     const L = k === 2 ? L2 : L3;
     B = Bk(k);
@@ -3568,21 +3654,29 @@ const Engine = (() => {
 
     // queues
     if (errors.length) return { ok: false, errors, warnings, total, B, k };
-    const queues = L.lanes.map(l => l.items);
+    let queues = L.lanes.map(l => l.items);
     const pos = k === 2 ? ['L', 'R'] : ['L', 'M', 'R'];
     const posName = { L: 'Left', M: 'Middle', R: 'Right' };
-    const ptr = queues.map(() => 0);
-    const smooth = !!input.smooth, minG = Math.max(1, +input.minGroup || 6);
-    const runLen = queues.map(q => { const a = new Array(q.length); for (let i = q.length - 1; i >= 0; i--) a[i] = (i + 1 < q.length && q[i + 1].cls === q[i].cls) ? a[i + 1] + 1 : 1; return a; });
+    let ptr = queues.map(() => 0);
+    const smooth = !!input.smooth && !pack, minG = Math.max(1, +input.minGroup || 6);
+    const runLenOf = qs => qs.map(q => { const a = new Array(q.length); for (let i = q.length - 1; i >= 0; i--) a[i] = (i + 1 < q.length && q[i + 1].cls === q[i].cls) ? a[i + 1] + 1 : 1; return a; });
+    let runLen = runLenOf(queues);
+    // Fewer papers per hall: whole blocks of one paper per seat column, decided hall by hall.
+    let packQ = null, packLeft = 0;
+    if (pack) {
+      packQ = packHalls(k, pack)[pack.pick || 0];
+      if (!packQ) return { ok: false, errors: ['Fewer papers plan did not fit.'], warnings, total, B, k };
+      queues = []; ptr = [];
+    }
     const remaining = () => queues.some((q, i) => ptr[i] < q.length);
     const hallOut = [];
     const seatOf = {}; // cls -> roll -> seat
     let singleNo = 0;
     // Even spread: only the halls in spreadSet are used, each filled to about the same fraction
-    const spreadSet = input.spreadSet ? new Set(input.spreadSet) : null, slack = +input.spreadSlack || 1;
+    const spreadSet = pack ? new Set(pack.halls) : input.spreadSet ? new Set(input.spreadSet) : null, slack = +input.spreadSlack || 1;
     const unitsOf = h => h.single ? Math.floor(seatsH(h) / k) : seatsH(h);
     const keepFor = (h0, hi) => {
-      if (!spreadSet) return null;
+      if (!spreadSet || pack) return null;
       const need = Math.max(0, ...queues.map((q, i) => q.length - ptr[i]));
       const cap = halls.slice(hi).filter(x => spreadSet.has(x.name)).reduce((a, x) => a + unitsOf(x), 0);
       const f = cap ? Math.min(1, need * slack / cap) : 1;
@@ -3593,6 +3687,10 @@ const Engine = (() => {
       return keep;
     };
     for (const [hi, h0] of halls.entries()) {
+      if (pack) {
+        packLeft += queues.reduce((a, q, i) => a + q.length - ptr[i], 0);
+        queues = packQ[h0.name] || []; ptr = queues.map(() => 0); runLen = runLenOf(queues); singleNo = 0;
+      }
       // single-seat hall -> groups of k columns
       const h = h0.single ? Object.assign({}, h0, { seatCols: h0.cols, cols: Array.from({ length: Math.ceil(h0.cols.length / k) }, (_, g) => Math.max(...h0.cols.slice(g * k, g * k + k))) }) : h0;
       const absent = (c, r, pi) => h.single && (c * k + pi >= h.seatCols.length || r >= h.seatCols[c * k + pi]);
@@ -3606,7 +3704,8 @@ const Engine = (() => {
         // queue, B, D, F... from the next). Each new drawing hall starts on the next queue so the
         // queues stay balanced. A seat stays empty rather than put the same subject side by side.
         const live = queues.map((q, i) => i).filter(i => ptr[i] < queues[i].length);
-        const a = live.length ? live[singleNo % live.length] : null, b = live.length > 1 ? live[(singleNo + 1) % live.length] : null;
+        let a = live.length ? live[singleNo % live.length] : null, b = live.length > 1 ? live[(singleNo + 1) % live.length] : null;
+        if (pack) { a = queues[0] && queues[0].length ? 0 : null; b = queues[1] && queues[1].length ? 1 : null; }
         singleNo++;
         const real = h0.cols.map(n => Array(n).fill(null));
         let usedS = 0;
@@ -3700,6 +3799,10 @@ const Engine = (() => {
       hallOut.push({ name: h.name, cols: h.cols, single: h.single, seatCols: h.seatCols, grid, used: true, usedBenches: usedB });
     }
     if (errors.length) return { ok: false, errors, warnings, total, B, k };
+    if (pack) {
+      packLeft += queues.reduce((a, q, i) => a + q.length - ptr[i], 0);
+      if (packLeft) return { ok: false, errors: [`${packLeft} students could not be seated (fewer papers plan).`], warnings, total, B, k };
+    }
     if (remaining()) {
       const left = queues.reduce((a, q, i) => a + q.length - ptr[i], 0);
       errors.push(`${left} students could not be seated` + (smooth ? ' because "avoid small groups" leaves some seats empty. Turn it off for this session, or add a hall.' : '. Add a hall.'));
@@ -3745,7 +3848,11 @@ const Engine = (() => {
     });
     if (clashes) errors.push(`Internal check failed: ${clashes} bench(es) with the same subject.`);
     const unused = hallOut.filter(h => !h.used).map(h => h.name);
-    const laneInfo = L.lanes.map((l, i) => ({ pos: posName[pos[i]], subjects: l.subj, n: l.n }));
+    const laneInfo = !pack ? L.lanes.map((l, i) => ({ pos: posName[pos[i]], subjects: l.subj, n: l.n })) : pos.map((p, i) => {
+      const sj = new Set(); let n = 0;
+      hallOut.forEach(h => h.used && !h.single && h.grid.forEach(col => col.forEach(b => { if (b[i]) { sj.add(b[i].subject); n++; } })));
+      return { pos: posName[p], subjects: [...sj], n };
+    });
     return { ok: !clashes, errors, warnings, k, pos, total, B, halls: hallOut, nb, seatOf, classes, unused, laneInfo, usedBenches: L.need };
   }
   // Automatic smallest group: try the largest sensible minimum first (about a third of an
@@ -3780,7 +3887,48 @@ const Engine = (() => {
     }
     return r0;
   }
-  return { parseRolls, normRollText, compress, rangesText, parseCols, benchesOf, seatsOf, colLetter, plan, planBest, planEven };
+  // Papers in each used hall (fixed-room students included)
+  function papersOf(r) {
+    return r.halls.filter(h => h.used).map(h => {
+      const set = new Set();
+      h.grid.forEach(col => col.forEach(b => b.forEach(s => s && set.add(s.subject))));
+      return { name: h.name, n: set.size, ideal: h.single ? Math.min(2, r.k) : r.k, seated: h.count || 0, cap: h.single ? h.cols.reduce((a, b) => a + b, 0) : h.cols.reduce((a, b) => a + b, 0) * r.k };
+    });
+  }
+  function paperScore(r, minG) {
+    const p = papersOf(r);
+    const extra = p.reduce((a, x) => a + Math.max(0, x.n - x.ideal), 0);
+    const worst = Math.max(0, ...p.map(x => x.n - x.ideal));
+    const small = r.halls.filter(h => h.used).reduce((a, h) => a + h.summary.filter(s => {
+      const c = r.classes.find(c => c.name === s.cls);
+      return s.count < minG && c && c.seated.length >= minG;
+    }).length, 0);
+    const fr = p.map(x => x.seated / Math.max(1, x.cap)), m = fr.reduce((a, b) => a + b, 0) / Math.max(1, fr.length);
+    const uneven = Math.sqrt(fr.reduce((a, b) => a + (b - m) * (b - m), 0) / Math.max(1, fr.length));
+    return extra * 1000 + worst * 300 + small * 200 + uneven * 100;
+  }
+  // Fewer question papers per hall (automatic): same halls as the normal plan, but each hall's
+  // seat columns get whole blocks of one paper where possible. Kept only when it is better.
+  function planPapers(input) {
+    const r0 = planEven(input);
+    if (!r0.ok || input.fewPapers === false) return r0;
+    const used = r0.halls.filter(h => h.used).map(h => h.name);
+    const mg = input.smooth ? (r0.autoMin || Math.max(1, +input.minGroup || 1)) : 1;
+    const base = Object.assign({}, input, { smooth: false, spreadSet: null });
+    let best = r0, bestS = paperScore(r0, Math.max(3, mg));
+    const pack = { k: r0.k, halls: used, minG: mg };
+    for (let pick = 0; pick < 4; pick++) {
+      const r = plan(Object.assign({}, base, { pack: Object.assign(pack, { pick }) }));
+      if (!pack.cache || pick >= pack.cache.length) break;
+      if (!r.ok) continue;
+      const sc = paperScore(r, Math.max(3, mg));
+      if (sc < bestS - 1e-9) { best = r; bestS = sc; }
+    }
+    if (best !== r0) { best.autoMin = r0.autoMin; best.spread = r0.spread; best.warnings = r0.warnings; best.fewPapers = true; }
+    best.papers = papersOf(best);
+    return best;
+  }
+  return { parseRolls, normRollText, compress, rangesText, parseCols, benchesOf, seatsOf, colLetter, plan, planBest, planEven, planPapers, papersOf };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
@@ -4271,7 +4419,7 @@ $('#impGo').onclick = () => {
 function stale() { if (R) { R = null; setTimeout(renderVacant, 0); $('#outArea').style.display = 'none'; $('#genStats').innerHTML = ''; $('#seatChk').innerHTML = ''; $('#genMsgs').innerHTML = '<div class="msg warn">Inputs changed. Click Generate seating again.</div>'; } }
 $('#genBtn').onclick = () => {
   S.halls.forEach(h => { h.single = isDrawingHall(h.name); });
-  R = Engine.planEven(S);
+  R = Engine.planPapers(S);
   const m = $('#genMsgs'); m.innerHTML = '';
   R.errors.forEach(e => m.insertAdjacentHTML('beforeend', `<div class="msg err">${esc(e)}</div>`));
   R.warnings.forEach(e => m.insertAdjacentHTML('beforeend', `<div class="msg warn">${esc(e)}</div>`));
